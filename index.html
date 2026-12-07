@@ -20,7 +20,7 @@ img{-webkit-user-drag:none;user-drag:none}
 a{color:var(--link);text-underline-offset:3px;text-decoration-color:rgba(212,180,131,.4)}
 a:hover{text-decoration-color:var(--link)}
 h1,h2{font-family:Newsreader,Georgia,serif;line-height:1.15;letter-spacing:-.01em;font-weight:500}
-h1{font-size:clamp(2.1rem,5vw,3rem);margin:.3em 0 .4em}
+h1:focus{outline:none}h1{font-size:clamp(2.1rem,5vw,3rem);margin:.3em 0 .4em}
 h2{font-size:1.55rem;position:relative;border-bottom:1px solid var(--line);padding-bottom:.35em;margin-top:2em}
 h2::after{content:"";position:absolute;left:0;bottom:-1px;width:56px;height:1px;background:var(--link);box-shadow:0 0 12px var(--link)}
 header{position:sticky;top:0;z-index:10;background:rgba(10,10,12,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
@@ -160,7 +160,7 @@ body.away > :not(.awaymsg):not(#wm){filter:blur(24px) brightness(.5)}
 <div class="aurora" aria-hidden="true"></div>
 <div class="glow" id="glow" aria-hidden="true"></div>
 <header id="hdr"><div class="wrap"><a class="logo" href="#/">NYCkipedia</a><nav class="nav" id="nav"></nav></div></header>
-<main class="wrap" id="app" aria-live="polite">Đang tải…</main>
+<main class="wrap" id="app">Đang tải…</main>
 
 <div class="music" id="music" role="group" aria-label="Nhạc nền">
   <button class="pp" id="mpp" type="button" aria-label="Phát nhạc"></button>
@@ -199,6 +199,17 @@ const RM = matchMedia("(prefers-reduced-motion: reduce)");
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const slugify = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const fold = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "d").toLowerCase();
+const vi = new Intl.Collator("vi");
+const fdate = s => s ? new Date(s + "T00:00:00").toLocaleDateString("vi-VN") : "–";
+function zodiacOf(s) {
+  if (!s) return null;
+  const [, m, d] = s.split("-").map(Number); let z = "Capricorn";
+  for (const [mm, dd, n] of [[1,20,"Aquarius"],[2,19,"Pisces"],[3,21,"Aries"],[4,20,"Taurus"],[5,21,"Gemini"],[6,21,"Cancer"],[7,23,"Leo"],[8,23,"Virgo"],[9,23,"Libra"],[10,23,"Scorpio"],[11,22,"Sagittarius"],[12,22,"Capricorn"]])
+    if (m > mm || (m === mm && d >= dd)) z = n;
+  return z;
+}
+let adminUid = null, adminVal = false;
 const ok = async q => { const { data, error } = await q; if (error) throw error; return data; };
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -228,7 +239,18 @@ async function sign(refs) {
 const safeImg = u => { const s = signed.get(pathOf(u)); return s ? esc(s.url) : ""; };
 const avatar = p => safeImg(p.photo_url) ? `<img class="avatar" src="${safeImg(p.photo_url)}" alt="">` : `<span class="avatar" aria-hidden="true">${esc(p.name[0])}</span>`;
 
+async function shrink(f) {
+  if (!/^image\/(jpeg|png|webp)$/.test(f.type) || f.size < 300e3) return f;
+  try {
+    const bmp = await createImageBitmap(f), k = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    const b = await new Promise(r => c.toBlob(r, "image/jpeg", .85));
+    return b && b.size < f.size ? new File([b], "p.jpg", { type: "image/jpeg" }) : f;
+  } catch { return f; }
+}
 async function upload(file, pid) {
+  file = await shrink(file);
   const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
   const path = `${pid}/${crypto.randomUUID()}.${ext}`;
   const { error } = await db.storage.from("photos").upload(path, file, { contentType: file.type });
@@ -244,7 +266,7 @@ async function uploadSong(file, folder) {
 }
 const removeFile = (bucket, ref) => db.storage.from(bucket).remove([bucket === "photos" ? pathOf(ref) : ref]).catch(() => {});
 async function addImages(storyId, files) {
-  for (const f of files) await ok(db.from("story_images").insert({ story_id: storyId, url: await upload(f, cur.id) }));
+  await Promise.all([...files].map(async f => ok(db.from("story_images").insert({ story_id: storyId, url: await upload(f, cur.id) }))));
 }
 
 /* ---------- Nhạc chủ đề ---------- */
@@ -298,12 +320,9 @@ const music = (() => {
   addEventListener("pagehide", savePos);
 
   async function blobFor(path) {
-    if (blobs.has(path)) return blobs.get(path);
-    const { data, error } = await db.storage.from("music").download(path);
+    const { data, error } = await db.storage.from("music").createSignedUrl(path, 3600);
     if (error || !data) throw error || new Error("Không tải được nhạc");
-    const u = URL.createObjectURL(data);
-    blobs.set(path, u);
-    return u;
+    return data.signedUrl;
   }
   const play = async () => {
     if (!current || !wantPlay || !el.src || el.src === SILENT) return;
@@ -391,7 +410,7 @@ setInterval(wmGuard, 4000);
 /* ---------- Lớp bảo vệ (hạn chế chụp và sao chép, không thể chặn hoàn toàn) ---------- */
 let awayTmp = false, awayOverride = false;
 function shieldSync() {
-  const away = !!session && entered && !awayOverride && (awayTmp || document.hidden || !document.hasFocus());
+  const away = !!session && entered && !awayOverride && (awayTmp || document.hidden);
   document.body.classList.toggle("away", away);
 }
 function hideBriefly(ms = 1500) { awayTmp = true; shieldSync(); setTimeout(() => { awayTmp = false; shieldSync(); }, ms); }
@@ -416,7 +435,6 @@ document.addEventListener("keydown", e => {
 document.addEventListener("keyup", e => {
   if (!session || e.key !== "PrintScreen") return;
   hideBriefly();
-  try { navigator.clipboard.writeText(" "); } catch {}
 });
 
 /* ---------- Tự đăng xuất khi không thao tác ---------- */
@@ -554,6 +572,7 @@ async function show(html) {
   leaveAt = 0; $app.classList.remove("leave");
   closeLb(true);
   $app.innerHTML = html;
+  { const h = $app.querySelector("h1"); if (nav && h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
   const fx = nav && !RM.matches;
   if (nav) scrollTo(0, 0);
   if (fx) reveal();
@@ -564,7 +583,7 @@ async function refreshAuth() {
   session = (await db.auth.getSession()).data.session;
   lastUid = session?.user?.id || null;
   admin = false;
-  if (session) admin = !!(await db.from("admins").select("user_id").eq("user_id", session.user.id).maybeSingle()).data;
+  if (session) { if (adminUid !== session.user.id) { adminVal = !!(await db.from("admins").select("user_id").eq("user_id", session.user.id).maybeSingle()).data; adminUid = session.user.id; } admin = adminVal; }
   $("#nav").innerHTML = session
     ? `<span class="meta">Xin chào, ${esc(myName())}</span>${admin ? '<a href="#/new">+ Thêm bạn</a><a href="#/nhac">Nhạc nền</a>' : ""}<a href="#/doi-mat-khau">Đổi mật khẩu</a><button data-act="logout">Đăng xuất</button>`
     : "";
@@ -575,20 +594,30 @@ async function refreshAuth() {
 }
 
 /* ---------- Trang chủ ---------- */
+function bdayStrip(list) {
+  const t = new Date(), d0 = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+  const r = list.filter(p => p.birth_date).map(p => {
+    const [, m, d] = p.birth_date.split("-").map(Number); let n = new Date(t.getFullYear(), m - 1, d);
+    if (n < d0) n = new Date(t.getFullYear() + 1, m - 1, d);
+    return { p, days: Math.round((n - d0) / 864e5) };
+  }).filter(x => x.days <= 30).sort((a, b) => a.days - b.days);
+  return r.length ? `<p class="msg">🎂 Sinh nhật sắp tới: ${r.map(x => `<a href="#/p/${encodeURIComponent(x.p.slug)}">${esc(x.p.nickname || x.p.name)}</a> (${x.days ? "còn " + x.days + " ngày" : "hôm nay"})`).join(" · ")}</p>` : "";
+}
 async function home() {
-  const { data, error } = await db.from("people").select("slug,name,nickname,zodiac,status,photo_url").order("name");
+  const { data, error } = await db.from("people").select("slug,name,nickname,zodiac,status,photo_url,birth_date").order("name");
   if (error) return show(`<p>Không tải được hồ sơ. Hãy kiểm tra lại địa chỉ và khóa Supabase.</p>`);
+  data.sort((a, b) => vi.compare(a.name.trim().split(/\s+/).pop(), b.name.trim().split(/\s+/).pop()) || vi.compare(a.name, b.name));
   await sign(data.map(p => p.photo_url));
   await show(`
-    <h1>Tất cả sai lầm</h1>
+    <h1>Tất cả sai lầm</h1>${bdayStrip(data)}
     <div class="filters">
       <input id="q" type="search" placeholder="Tìm theo tên hoặc biệt danh" aria-label="Tìm kiếm">
       <select id="z" aria-label="Cung hoàng đạo"><option value="">Mọi cung hoàng đạo</option>${ZODIAC.map(z => `<option value="${z}">${ZVI[z]}</option>`).join("")}</select>
       <select id="s" aria-label="Trạng thái"><option value="">Hiện tại và đã từng</option><option value="active">Đang là bạn</option><option value="former">Đã hết là bạn</option></select>
     </div><ul class="list" id="list"></ul>`);
   const draw = () => {
-    const q = $("#q").value.toLowerCase(), z = $("#z").value, s = $("#s").value;
-    const rows = data.filter(p => (!q || (p.name + " " + (p.nickname || "")).toLowerCase().includes(q)) && (!z || p.zodiac === z) && (!s || p.status === s));
+    const q = fold($("#q").value.trim()), z = $("#z").value, s = $("#s").value;
+    const rows = data.filter(p => (!q || fold(p.name + " " + (p.nickname || "")).includes(q)) && (!z || p.zodiac === z) && (!s || p.status === s));
     $("#list").innerHTML = rows.length ? rows.map(p => `
       <li><a href="#/p/${encodeURIComponent(p.slug)}">${avatar(p)}<span><strong>${esc(p.name)}</strong>${p.nickname ? ` “${esc(p.nickname)}”` : ""}<br>
       <span class="meta">${p.zodiac ? zvi(p.zodiac) : "Chưa rõ cung"} · ${p.status === "former" ? "Bạn cũ" : "Bạn bè"}</span></span></a></li>`).join("")
@@ -651,7 +680,7 @@ async function personPage(slug) {
       <input name="name" placeholder="Họ và tên" required value="${esc(p.name)}">
       ${p.id ? "" : '<input name="slug" placeholder="Đường dẫn (để trống sẽ tự tạo từ tên)">'}
       <input name="nickname" placeholder="Biệt danh" value="${esc(p.nickname)}">
-      <select name="zodiac"><option value="">Cung hoàng đạo</option>${ZODIAC.map(z => `<option value="${z}" ${p.zodiac === z ? "selected" : ""}>${ZVI[z]}</option>`).join("")}</select>
+      <select name="zodiac"><option value="">Cung hoàng đạo (để trống: tự tính từ ngày sinh)</option>${ZODIAC.map(z => `<option value="${z}" ${p.zodiac === z ? "selected" : ""}>${ZVI[z]}</option>`).join("")}</select>
       <label class="meta">Ngày sinh<input type="date" name="birth" value="${esc(p.birth_date)}"></label>
       <select name="status"><option value="active" ${p.status === "active" ? "selected" : ""}>Đang là bạn</option><option value="former" ${p.status === "former" ? "selected" : ""}>Đã hết là bạn</option></select>
       <textarea name="intro" rows="4" placeholder="Giới thiệu về người này">${esc(p.intro)}</textarea>
@@ -689,7 +718,7 @@ async function profile(slug) {
   await sign([p.photo_url, ...(st.data || []).flatMap(s => (s.story_images || []).map(i => i.url))]);
   const evs = events.data || [], counts = Object.fromEntries((rx.data || []).map(r => [r.emoji, Number(r.count)]));
   const former = p.status === "former";
-  const evList = list => list.length ? `<ol class="tl">${list.map(e => `<li><strong>${esc(e.event_date)}</strong> · ${esc(e.title)}${admin ? ` <button class="x" data-act="delev" data-id="${e.id}">Xóa</button>` : ""}${e.description ? `<br><span class="meta pre">${esc(e.description)}</span>` : ""}</li>`).join("")}</ol>` : "";
+  const evList = list => list.length ? `<ol class="tl">${list.map(e => `<li><strong>${fdate(e.event_date)}</strong> · ${esc(e.title)}${admin ? ` <button class="x" data-act="delev" data-id="${e.id}">Xóa</button>` : ""}${e.description ? `<br><span class="meta pre">${esc(e.description)}</span>` : ""}</li>`).join("")}</ol>` : "";
   const evForm = sid => admin ? `<details class="adm"><summary>+ Thêm mốc thời gian</summary><form class="cm" data-form="ev" data-story="${sid || ""}"><input type="date" name="d" required><input name="t" placeholder="Tiêu đề mốc" required><textarea name="x" rows="2" placeholder="Mô tả (không bắt buộc)"></textarea><button class="primary">Lưu mốc thời gian</button></form></details>` : "";
   const gallery = imgs => imgs.length ? `<div class="gal">${imgs.map(i => `<figure><button type="button" class="zoom" data-zoom aria-label="Phóng to ảnh"><img src="${safeImg(i.url)}" alt="" loading="lazy" draggable="false"></button>${admin ? `<button class="x" data-act="delimg" data-id="${i.id}" data-url="${esc(i.url)}">Xóa ảnh</button>` : ""}</figure>`).join("")}</div>` : "";
   const story = s => `<section><h2>${esc(s.title)}</h2><p class="pre">${esc(s.body)}</p>${gallery(s.story_images || [])}${evList(evs.filter(e => e.story_id === s.id))}${evForm(s.id)}
@@ -707,7 +736,7 @@ async function profile(slug) {
         <dl>
           <dt>Biệt danh</dt><dd>${esc(p.nickname || "–")}</dd>
           <dt>Cung</dt><dd>${zvi(p.zodiac)}</dd>
-          <dt>Ngày sinh</dt><dd>${esc(p.birth_date || "–")}</dd>
+          <dt>Ngày sinh</dt><dd>${fdate(p.birth_date)}</dd>
           <dt>Công việc gần nhất</dt><dd>${jobs.data?.[0] ? esc(jobs.data[0].title) : "–"}</dd>
           <dt>Trạng thái</dt><dd><span class="tag ${former ? "former" : ""}">${former ? "Bạn cũ" : "Bạn bè"}</span></dd>
           ${admin ? `<dt>Địa chỉ</dt><dd>${esc(pv.data?.address || "–")}</dd>` : ""}
@@ -720,7 +749,8 @@ async function profile(slug) {
         <h2>Lý do chúng tôi làm bạn</h2><p class="pre">${esc(p.reason_friends || "Chưa có nội dung.")}</p>
         ${former ? `<h2>Lý do không còn là bạn</h2><p class="pre">${esc(p.reason_ended || "Chưa có nội dung.")}</p>` : ""}
         <h2>Công việc và sự nghiệp</h2>
-        ${jobs.data?.length ? `<ul>${jobs.data.map(j => `<li><strong>${esc(j.title)}</strong>${j.company ? `, ${esc(j.company)}` : ""} <span class="meta">(${esc(j.start_year || "?")}–${esc(j.end_year || "nay")})</span></li>`).join("")}</ul>` : `<p class="msg">Chưa có công việc nào.</p>`}
+        ${jobs.data?.length ? `<ul>${jobs.data.map(j => `<li><strong>${esc(j.title)}</strong>${j.company ? `, ${esc(j.company)}` : ""} <span class="meta">(${esc(j.start_year || "?")}–${esc(j.end_year || "nay")})</span>${admin ? ` <button class="x" data-act="deljob" data-id="${j.id}">Xóa</button>` : ""}</li>`).join("")}</ul>` : `<p class="msg">Chưa có công việc nào.</p>`}
+        ${admin ? `<details class="adm"><summary>+ Thêm công việc</summary><form class="cm" data-form="job"><input name="t" placeholder="Chức danh" required><input name="c" placeholder="Công ty"><input name="s" type="number" placeholder="Từ năm" min="1950" max="2100"><input name="e" type="number" placeholder="Đến năm (trống = nay)" min="1950" max="2100"><button class="primary">Lưu công việc</button></form></details>` : ""}
         <h2>Dòng thời gian chung</h2>
         ${evList(evs.filter(e => !e.story_id)) || `<p class="msg">Chưa có sự kiện nào.</p>`}${evForm("")}
         <h2>Cảm xúc</h2>
@@ -747,6 +777,8 @@ const forms = {
   async pw(f) {
     const v = f.elements;
     if (v.p.value !== v.p2.value) return $("#fm").textContent = "Hai mật khẩu chưa giống nhau.";
+    const pr = await db.from("profiles").insert({ user_id: session.user.id, display_name: v.n.value.trim() });
+    if (pr.error && /profiles_name_uq/.test(pr.error.message)) return $("#fm").textContent = "Tên này đã có người dùng, hãy chọn tên khác.";
     const { error } = await db.auth.updateUser({ password: v.p.value, data: { pw_changed: true, display_name: v.n.value.trim() } });
     if (error) return $("#fm").textContent = "Không đổi được mật khẩu: " + error.message;
     location.hash = "#/"; route();
@@ -754,10 +786,10 @@ const forms = {
   async person(f) {
     const v = Object.fromEntries(new FormData(f)), file = f.elements.photo.files[0], song = f.elements.song.files[0];
     if (song && song.size > MAX_SONG) throw new Error("File nhạc lớn hơn 15 MB. Hãy chọn file nhỏ hơn.");
-    const row = { name: v.name.trim(), nickname: v.nickname || null, zodiac: v.zodiac || null, birth_date: v.birth || null, status: v.status, intro: v.intro || null, reason_friends: v.rf || null, reason_ended: v.status === "former" ? (v.re || null) : null };
+    const row = { name: v.name.trim(), nickname: v.nickname || null, zodiac: v.zodiac || zodiacOf(v.birth), birth_date: v.birth || null, status: v.status, intro: v.intro || null, reason_friends: v.rf || null, reason_ended: v.status === "former" ? (v.re || null) : null };
     let id = f.dataset.id, slug = f.dataset.slug;
     if (id) await ok(db.from("people").update(row).eq("id", id));
-    else { slug = v.slug?.trim() || slugify(v.name); id = (await ok(db.from("people").insert({ ...row, slug }).select().single())).id; }
+    else { slug = slugify(v.slug?.trim() || "") || slugify(v.name) || "p-" + Date.now().toString(36); id = (await ok(db.from("people").insert({ ...row, slug }).select().single())).id; }
     if (file) {
       await ok(db.from("people").update({ photo_url: await upload(file, id) }).eq("id", id));
       if (f.dataset.photo) removeFile("photos", f.dataset.photo);
@@ -782,6 +814,11 @@ const forms = {
     if (f.dataset.old) removeFile("music", f.dataset.old);
     await music.refreshSite(session.user.id);
     route();
+  },
+  async job(f) {
+    const v = f.elements;
+    await ok(db.from("jobs").insert({ person_id: cur.id, title: v.t.value.trim(), company: v.c.value.trim() || null, start_year: v.s.value ? +v.s.value : null, end_year: v.e.value ? +v.e.value : null }));
+    profile(cur.slug);
   },
   async story(f) {
     const v = f.elements; let sid = f.dataset.id;
@@ -823,15 +860,23 @@ document.addEventListener("click", async ev => {
   const a = b.dataset.act, id = b.dataset.id;
   try {
     if (a === "logout") { await db.auth.signOut(); location.hash = "#/"; return route(); }
-    if (!confirm("Bạn chắc chắn muốn xóa?")) return;
+    if (!confirm(a === "delst" ? "Xóa câu chuyện sẽ xóa luôn ảnh và mốc thời gian của nó. Tiếp tục?" : a === "delperson" ? "Xóa toàn bộ hồ sơ, ảnh và nhạc của người này?" : "Bạn chắc chắn muốn xóa?")) return;
     if (a === "delsite") {
       await ok(db.from("site_settings").delete().in("key", ["theme_path", "theme_title"]));
       removeFile("music", b.dataset.old);
       await music.refreshSite(session.user.id);
       return route();
     }
-    if (a === "delperson") { await ok(db.from("people").delete().eq("id", id)); location.hash = "#/"; return route(); }
-    if (a === "delst") await ok(db.from("stories").delete().eq("id", id));
+    if (a === "delperson") {
+      const [pp, ss] = await Promise.all([db.from("people").select("photo_url,theme_song").eq("id", id).maybeSingle(), db.from("stories").select("story_images(url)").eq("person_id", id)]);
+      await ok(db.from("people").delete().eq("id", id));
+      if (pp.data?.photo_url) removeFile("photos", pp.data.photo_url);
+      if (pp.data?.theme_song) removeFile("music", pp.data.theme_song);
+      (ss.data || []).forEach(s => (s.story_images || []).forEach(i => removeFile("photos", i.url)));
+      location.hash = "#/"; return route();
+    }
+    if (a === "deljob") await ok(db.from("jobs").delete().eq("id", id));
+    if (a === "delst") { const im = (await ok(db.from("story_images").select("url").eq("story_id", id))) || []; await ok(db.from("stories").delete().eq("id", id)); im.forEach(i => removeFile("photos", i.url)); }
     if (a === "delev") await ok(db.from("timeline_events").delete().eq("id", id));
     if (a === "delcm") await ok(db.from("comments").delete().eq("id", id));
     if (a === "delimg") {
