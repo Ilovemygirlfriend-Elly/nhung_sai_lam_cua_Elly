@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a0a0c">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<meta name="referrer" content="no-referrer">
 <title>NYCkipedia</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,700&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
@@ -12,7 +14,9 @@
 *{box-sizing:border-box}
 ::selection{background:var(--link);color:var(--on-link)}
 html{scrollbar-color:#2a2a31 var(--bg)}
-body{margin:0;color:var(--ink);font:16px/1.7 "Public Sans",system-ui,sans-serif;background:radial-gradient(900px 500px at 85% -10%,rgba(212,180,131,.10),transparent 60%),radial-gradient(700px 400px at -10% 110%,rgba(120,110,160,.07),transparent 60%),var(--bg);background-attachment:fixed;min-height:100vh}
+body{margin:0;color:var(--ink);font:16px/1.7 "Public Sans",system-ui,sans-serif;background:radial-gradient(900px 500px at 85% -10%,rgba(212,180,131,.10),transparent 60%),radial-gradient(700px 400px at -10% 110%,rgba(120,110,160,.07),transparent 60%),var(--bg);background-attachment:fixed;min-height:100vh;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select{-webkit-user-select:text;user-select:text}
+img{-webkit-user-drag:none;user-drag:none}
 a{color:var(--link);text-underline-offset:3px;text-decoration-color:rgba(212,180,131,.4)}
 a:hover{text-decoration-color:var(--link)}
 h1,h2{font-family:Newsreader,Georgia,serif;line-height:1.15;letter-spacing:-.01em;font-weight:500}
@@ -20,6 +24,7 @@ h1{font-size:clamp(2.1rem,5vw,3rem);margin:.3em 0 .4em}
 h2{font-size:1.55rem;position:relative;border-bottom:1px solid var(--line);padding-bottom:.35em;margin-top:2em}
 h2::after{content:"";position:absolute;left:0;bottom:-1px;width:56px;height:1px;background:var(--link);box-shadow:0 0 12px var(--link)}
 header{position:sticky;top:0;z-index:10;background:rgba(10,10,12,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+main{position:relative;z-index:1}
 .wrap{max-width:980px;margin:0 auto;padding:18px 22px}
 header .wrap{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding-top:14px;padding-bottom:14px}
 .nav{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:.88rem}
@@ -38,6 +43,8 @@ button:disabled{opacity:.55;cursor:wait}
 :focus-visible{outline:2px solid var(--link);outline-offset:2px}
 input[type=file]{padding:8px;font-size:.88rem}
 input[type=file]::file-selector-button{background:#1b1b21;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 12px;margin-right:10px;cursor:pointer}
+input[type=checkbox]{width:auto;padding:0;accent-color:var(--link)}
+.chk{display:flex;gap:8px;align-items:center}
 .filters{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 26px}
 .filters input{flex:1;min-width:200px}
 .list{list-style:none;padding:0;margin:0;display:grid;gap:12px}
@@ -48,20 +55,27 @@ input[type=file]::file-selector-button{background:#1b1b21;color:var(--ink);borde
 .pre{white-space:pre-line}
 .layout{display:grid;grid-template-columns:1fr 290px;gap:34px;align-items:start}
 .infobox{order:2;background:linear-gradient(180deg,#17171c,#101014);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 30px 60px -34px #000;position:sticky;top:84px}
-.infobox img{width:100%;border-radius:10px;margin-bottom:12px;display:block}
+.infobox img{width:100%;border-radius:10px;display:block}
+.infobox .zoom{display:block;width:100%;padding:0;border:0;background:none;margin-bottom:12px;border-radius:10px;overflow:hidden;cursor:zoom-in}
 .infobox dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:.92rem}
 .infobox dt{font-size:.74rem;text-transform:uppercase;letter-spacing:.09em;color:var(--mute);padding-top:2px}
 .infobox dd{margin:0}
 .tag{display:inline-block;padding:1px 10px;border-radius:99px;font-size:.78rem;color:var(--link);border:1px solid rgba(212,180,131,.4);background:rgba(212,180,131,.07)}
 .tag.former{color:var(--bad);border-color:rgba(255,138,128,.45);background:rgba(255,138,128,.07)}
-ol.tl{list-style:none;padding:0;margin:8px 0;border-left:1px solid rgba(212,180,131,.35)}
+
+/* Dòng thời gian: đường kẻ tự vẽ theo cuộn trang */
+ol.tl{list-style:none;padding:0;margin:8px 0;position:relative}
+ol.tl::before{content:"";position:absolute;left:0;top:0;bottom:0;width:1px;background:rgba(212,180,131,.35);transform-origin:top;transform:scaleY(var(--p,1))}
 ol.tl li{padding:0 0 16px 20px;position:relative}
 ol.tl li::before{content:"";position:absolute;left:-5px;top:9px;width:9px;height:9px;border-radius:50%;background:var(--link);box-shadow:0 0 0 3px var(--bg),0 0 14px var(--link)}
+ol.tl.draw li::before{opacity:.15;transform:scale(.4);transition:opacity .5s,transform .5s cubic-bezier(.2,.8,.2,1)}
+ol.tl.draw li.lit::before{opacity:1;transform:none}
+
 .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:14px 0}
 .gal figure{margin:0}
-.gal a{display:block;overflow:hidden;border-radius:12px;border:1px solid var(--line)}
+.gal .zoom{display:block;width:100%;padding:0;overflow:hidden;border-radius:12px;border:1px solid var(--line);background:none;cursor:zoom-in}
 .gal img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;transition:transform .5s,filter .3s;filter:saturate(.92)}
-.gal a:hover img{transform:scale(1.05);filter:saturate(1.05)}
+.gal .zoom:hover img{transform:scale(1.05);filter:saturate(1.05)}
 .gal .x{margin-top:6px}
 .adm{margin:12px 0;padding:10px 14px;border:1px dashed rgba(212,180,131,.28);border-radius:12px;background:rgba(255,255,255,.015)}
 .adm summary{cursor:pointer;color:var(--link);font-size:.92rem}
@@ -74,13 +88,97 @@ ol.tl li::before{content:"";position:absolute;left:-5px;top:9px;width:9px;height
 .comment strong{color:var(--link);font-weight:600}
 form.cm{display:grid;gap:10px;margin-top:14px;max-width:580px}
 .msg{color:var(--mute);font-size:.9rem}
+
+/* Nền chuyển động và vệt sáng theo con trỏ */
+.aurora{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.aurora::before,.aurora::after{content:"";position:absolute;width:70vmax;height:70vmax;border-radius:50%;will-change:transform}
+.aurora::before{left:-20vmax;top:-30vmax;background:radial-gradient(closest-side,rgba(212,180,131,.10),transparent);animation:drift1 38s ease-in-out infinite alternate}
+.aurora::after{right:-25vmax;bottom:-35vmax;background:radial-gradient(closest-side,rgba(120,110,160,.11),transparent);animation:drift2 46s ease-in-out infinite alternate}
+@keyframes drift1{to{transform:translate3d(18vmax,12vmax,0) scale(1.15)}}
+@keyframes drift2{to{transform:translate3d(-16vmax,-10vmax,0) scale(1.1)}}
+.glow{position:fixed;left:0;top:0;width:520px;height:520px;border-radius:50%;z-index:0;pointer-events:none;background:radial-gradient(closest-side,rgba(212,180,131,.11),transparent);opacity:0;transition:opacity .6s;will-change:transform}
+.glow.on{opacity:1}
+
+/* Chuyển trang và hiện dần khi cuộn */
+#app{transition:opacity .15s,transform .15s}
+#app.leave{opacity:0;transform:translateY(-6px)}
+.rv{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--i,0)*55ms)}
+.rv.in{opacity:1;transform:none}
+
+/* Cổng vào */
+.gate{position:fixed;inset:0;z-index:100;display:grid;place-items:center;text-align:center;padding:24px;background:radial-gradient(700px 420px at 50% 42%,rgba(212,180,131,.14),transparent 70%),#050507;transition:opacity .8s ease,visibility .8s}
+.gate.out{opacity:0;visibility:hidden}
+.gate h1{margin:0;font-size:clamp(2.8rem,10vw,5.4rem);font-weight:500;letter-spacing:.01em;animation:gMark 1.7s .3s cubic-bezier(.2,.7,.2,1) both}
+.gem{color:var(--link);font-size:1.1rem;text-shadow:0 0 22px var(--link);animation:gIn 1s .1s both,pulse 3.6s 1.4s ease-in-out infinite}
+.gsub{margin:.6rem 0 2rem;color:var(--mute);animation:gIn 1s 1.1s both}
+.gate button{padding:12px 34px;border-radius:99px;animation:gIn 1s 1.5s both}
+@keyframes gMark{from{opacity:0;filter:blur(16px);transform:scale(1.08)}to{opacity:1;filter:blur(0);transform:none}}
+@keyframes gIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pulse{50%{text-shadow:0 0 34px var(--link),0 0 8px var(--link)}}
+
+/* Nút nhạc */
+.music{position:fixed;right:16px;bottom:16px;z-index:60;display:none;align-items:center;gap:10px;padding:6px 16px 6px 6px;background:rgba(19,19,23,.84);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:99px;box-shadow:0 14px 34px -16px #000}
+.music.on{display:flex}
+.music .pp{width:38px;height:38px;padding:0;border-radius:50%;display:grid;place-items:center;background:linear-gradient(180deg,#e2c595,#c9a96a);color:var(--on-link);border-color:transparent}
+.music .pp svg{width:16px;height:16px;fill:currentColor}
+.music .ttl{font-size:.78rem;color:var(--mute);max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.music input[type=range]{width:84px;padding:0;border:0;background:transparent;accent-color:var(--link)}
+.eq{display:flex;gap:2px;align-items:flex-end;height:14px}
+.eq i{width:3px;height:30%;background:var(--link);border-radius:1px}
+.music.playing .eq i{animation:eq 1s ease-in-out infinite}
+.music.playing .eq i:nth-child(2){animation-delay:-.4s}
+.music.playing .eq i:nth-child(3){animation-delay:-.75s}
+@keyframes eq{50%{height:100%}}
+
+/* Trình xem ảnh */
+.lb{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(5,5,7,.93);opacity:0;transition:opacity .3s}
+.lb.in{opacity:1}
+.lb img{max-width:92vw;max-height:86vh;object-fit:contain;border-radius:10px;box-shadow:0 40px 90px -30px #000;transition:opacity .2s}
+.lb button{position:absolute;width:44px;height:44px;padding:0;border-radius:50%;font-size:1.6rem;line-height:1;background:rgba(19,19,23,.8)}
+.lbx{top:16px;right:16px}
+.lbn{top:50%;margin-top:-22px}
+.lbn.prev{left:14px}.lbn.next{right:14px}
+
+/* Lớp bảo vệ */
+#wm{position:fixed;inset:0;z-index:999;pointer-events:none}
+.awaymsg{position:fixed;inset:0;z-index:90;display:none;place-items:center;text-align:center;padding:24px;cursor:pointer;color:var(--ink);font:500 1.3rem Newsreader,serif}
+body.away .awaymsg{display:grid}
+body.away > :not(.awaymsg):not(#wm){filter:blur(24px) brightness(.5)}
+@media print{html{display:none!important}}
+
 @media (max-width:780px){.layout{grid-template-columns:1fr}.infobox{order:0;position:static}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}.list a:hover{transform:none}.gal a:hover img{transform:none}}
+@media (max-width:520px){.music .ttl{display:none}.music input[type=range]{width:70px}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+  .rv{opacity:1;transform:none}
+  .aurora,.glow{display:none}
+  .list a:hover{transform:none}.gal .zoom:hover img{transform:none}
+}
 </style>
 </head>
 <body>
-<header><div class="wrap"><a class="logo" href="#/">NYCkipedia</a><nav class="nav" id="nav"></nav></div></header>
+<div class="aurora" aria-hidden="true"></div>
+<div class="glow" id="glow" aria-hidden="true"></div>
+<header id="hdr"><div class="wrap"><a class="logo" href="#/">NYCkipedia</a><nav class="nav" id="nav"></nav></div></header>
 <main class="wrap" id="app" aria-live="polite">Đang tải…</main>
+
+<div class="music" id="music" role="group" aria-label="Nhạc nền">
+  <button class="pp" id="mpp" type="button" aria-label="Phát nhạc"></button>
+  <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+  <span class="ttl" id="mttl"></span>
+  <input id="mvol" type="range" min="0" max="1" step="0.01" aria-label="Âm lượng">
+</div>
+
+<div class="awaymsg" id="away" role="button" tabindex="0">Nội dung đang được ẩn. Nhấp vào đây để tiếp tục xem.</div>
+
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gt">
+  <div>
+    <div class="gem" aria-hidden="true">◆</div>
+    <h1 id="gt">NYCkipedia</h1>
+    <p class="gsub">Chỉ dành cho thành viên</p>
+    <button class="primary" id="enter" type="button">Bước vào</button>
+  </div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
 <script>
@@ -88,21 +186,379 @@ const SUPABASE_URL = "https://fkcpnixtzlqwjkcbdovt.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_ADisAksgS7RAw2ZCdiAXIg_bmBVz48q";
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+const IDLE_MS = 10 * 60 * 1000;      // tự đăng xuất sau 10 phút không thao tác
+const MAX_SONG = 15 * 1024 * 1024;   // giới hạn file nhạc 15 MB
+
 const ZODIAC = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"];
 const ZVI = {Aries:"Bạch Dương",Taurus:"Kim Ngưu",Gemini:"Song Tử",Cancer:"Cự Giải",Leo:"Sư Tử",Virgo:"Xử Nữ",Libra:"Thiên Bình",Scorpio:"Bọ Cạp",Sagittarius:"Nhân Mã",Capricorn:"Ma Kết",Aquarius:"Bảo Bình",Pisces:"Song Ngư"};
 const zvi = z => ZVI[z] || "–";
 const EMOJI = ["❤️","😂","😮","😢","🔥","👏"];
 const $ = s => document.querySelector(s);
 const $app = $("#app");
+const RM = matchMedia("(prefers-reduced-motion: reduce)");
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const safeImg = u => /^https:\/\//.test(u || "") ? esc(u) : "";
 const slugify = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const ok = async q => { const { data, error } = await q; if (error) throw error; return data; };
-const avatar = p => safeImg(p.photo_url) ? `<img class="avatar" src="${safeImg(p.photo_url)}" alt="">` : `<span class="avatar" aria-hidden="true">${esc(p.name[0])}</span>`;
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} }
+};
 
 let session = null, admin = false, cur = null, lastUid = null;
+let entered = false, want = "", loginNotice = "";
 const meta = () => session?.user?.user_metadata || {};
 const myName = () => meta().display_name || session?.user?.email?.split("@")[0] || "";
+
+/* ---------- Ảnh riêng tư: link tạm hết hạn sau 1 giờ ---------- */
+const signed = new Map();
+const pathOf = u => {
+  u = String(u || "");
+  const i = u.indexOf("/photos/");
+  const p = (i >= 0 ? u.slice(i + 8) : u).split("?")[0];
+  try { return decodeURIComponent(p); } catch { return p; }
+};
+async function sign(refs) {
+  const now = Date.now();
+  const need = [...new Set(refs.map(pathOf).filter(Boolean))].filter(p => !((signed.get(p)?.exp || 0) > now + 120000));
+  if (!need.length) return;
+  const { data } = await db.storage.from("photos").createSignedUrls(need, 3600);
+  (data || []).forEach(r => { if (r.signedUrl) signed.set(r.path, { url: r.signedUrl, exp: now + 3600000 }); });
+}
+const safeImg = u => { const s = signed.get(pathOf(u)); return s ? esc(s.url) : ""; };
+const avatar = p => safeImg(p.photo_url) ? `<img class="avatar" src="${safeImg(p.photo_url)}" alt="">` : `<span class="avatar" aria-hidden="true">${esc(p.name[0])}</span>`;
+
+async function upload(file, pid) {
+  const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const path = `${pid}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await db.storage.from("photos").upload(path, file, { contentType: file.type });
+  if (error) throw error;
+  return path;
+}
+async function uploadSong(file, folder) {
+  const ext = (file.name.split(".").pop() || "mp3").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const path = `${folder}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await db.storage.from("music").upload(path, file, { contentType: file.type || "audio/mpeg" });
+  if (error) throw error;
+  return path;
+}
+const removeFile = (bucket, ref) => db.storage.from(bucket).remove([bucket === "photos" ? pathOf(ref) : ref]).catch(() => {});
+async function addImages(storyId, files) {
+  for (const f of files) await ok(db.from("story_images").insert({ story_id: storyId, url: await upload(f, cur.id) }));
+}
+
+/* ---------- Nhạc chủ đề ---------- */
+const music = (() => {
+  const el = new Audio();
+  el.loop = true; el.preload = "auto";
+  const box = $("#music"), btn = $("#mpp"), ttl = $("#mttl"), vol = $("#mvol");
+  const SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=";
+  const PLAY = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg>';
+  const PAUSE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"/></svg>';
+  el.volume = .5;
+  const volOK = Math.abs(el.volume - .5) < .01;   // iPhone không cho chỉnh âm lượng bằng mã
+  const sv = store.get("nyc_vol");
+  let master = sv === null ? .35 : Math.min(1, Math.max(0, Number(sv) || 0));
+  let wantPlay = store.get("nyc_music") !== "off";
+  let site = null, siteUid = null, wanted = null, current = null, token = 0, fade = 1, fadeId = 0;
+  const blobs = new Map();
+  const apply = () => { el.volume = Math.min(1, master * fade); };
+  apply(); vol.value = master; vol.hidden = !volOK;
+
+  const ui = () => {
+    const playing = !el.paused;
+    box.classList.toggle("on", !!current);
+    box.classList.toggle("playing", playing);
+    btn.innerHTML = playing ? PAUSE : PLAY;
+    btn.setAttribute("aria-label", playing ? "Tạm dừng nhạc" : "Phát nhạc");
+    ttl.textContent = current?.title || "";
+  };
+  el.addEventListener("play", ui); el.addEventListener("pause", ui);
+
+  const fadeTo = (target, ms) => new Promise(res => {
+    const id = ++fadeId, from = fade, t0 = performance.now();
+    if (RM.matches || !volOK) { fade = target; apply(); return res(); }
+    (function step(n) {
+      if (id !== fadeId) return res();
+      const k = Math.min(1, (n - t0) / ms);
+      fade = from + (target - from) * k; apply();
+      k < 1 ? requestAnimationFrame(step) : res();
+    })(t0);
+  });
+
+  // Vị trí đang nghe của mỗi bài được nhớ trong phiên, nên đổi trang hay tải lại không phải nghe lại từ đầu
+  const pos = () => { try { return JSON.parse(sessionStorage.getItem("nyc_pos") || "{}"); } catch { return {}; } };
+  const savePos = () => {
+    if (!current || !el.currentTime) return;
+    const p = pos(); p[current.path] = el.currentTime;
+    try { sessionStorage.setItem("nyc_pos", JSON.stringify(p)); } catch {}
+  };
+  let lastSave = 0;
+  el.addEventListener("timeupdate", () => { const n = Date.now(); if (n - lastSave > 2000) { lastSave = n; savePos(); } });
+  addEventListener("pagehide", savePos);
+
+  async function blobFor(path) {
+    if (blobs.has(path)) return blobs.get(path);
+    const { data, error } = await db.storage.from("music").download(path);
+    if (error || !data) throw error || new Error("Không tải được nhạc");
+    const u = URL.createObjectURL(data);
+    blobs.set(path, u);
+    return u;
+  }
+  const play = async () => {
+    if (!current || !wantPlay || !el.src || el.src === SILENT) return;
+    try { await el.play(); } catch { /* trình duyệt chặn tự phát, chờ người dùng bấm nút */ }
+  };
+
+  async function setTrack(t) {
+    wanted = t && t.path ? t : null;
+    const eff = wanted || site;
+    if (eff?.path === current?.path) { if (current && eff) { current = eff; ui(); } return; }
+    const my = ++token;
+    await fadeTo(0, 350);
+    if (my !== token) return;
+    savePos();
+    if (!eff) { el.pause(); current = null; ui(); return; }
+    let url;
+    try { url = await blobFor(eff.path); }
+    catch { if (my === token) { el.pause(); current = null; ui(); } return; }
+    if (my !== token) return;
+    current = eff;
+    el.src = url; el.loop = true;
+    await Promise.race([new Promise(r => { el.onloadedmetadata = r; el.onerror = r; }), sleep(4000)]);
+    const t0 = pos()[eff.path];
+    if (t0 && el.duration) el.currentTime = t0 % el.duration;
+    ui();
+    await play();
+    await fadeTo(1, 700);
+  }
+
+  async function initSite(uid) {
+    if (siteUid === uid) return;
+    siteUid = uid;
+    try {
+      const { data } = await db.from("site_settings").select("key,value").in("key", ["theme_path", "theme_title"]);
+      const m = Object.fromEntries((data || []).map(r => [r.key, r.value]));
+      site = m.theme_path ? { path: m.theme_path, title: m.theme_title || "Nhạc nền của trang" } : null;
+    } catch { site = null; }
+    setTrack(wanted);
+  }
+
+  // Gọi ngay trong cú bấm "Bước vào": cho phép trình duyệt phát nhạc về sau
+  function gesture() {
+    if (current && wantPlay && el.src && el.src !== SILENT) el.play().catch(() => {});
+    else if (!el.src) {
+      el.src = SILENT; el.loop = false;
+      el.play().then(() => { if (el.src === SILENT) el.pause(); }).catch(() => {});
+    }
+  }
+  function stop() {
+    token++; siteUid = null; site = null; wanted = null; current = null;
+    el.pause(); el.removeAttribute("src"); el.load();
+    blobs.forEach(u => URL.revokeObjectURL(u)); blobs.clear();
+    ui();
+  }
+
+  btn.addEventListener("click", async () => {
+    if (el.paused) { wantPlay = true; store.set("nyc_music", "on"); await play(); }
+    else { wantPlay = false; store.set("nyc_music", "off"); el.pause(); }
+    ui();
+  });
+  vol.addEventListener("input", () => { master = Number(vol.value); store.set("nyc_vol", master); apply(); });
+  ui();
+  return { setTrack, initSite, gesture, stop, refreshSite: uid => { siteUid = null; return initSite(uid); } };
+})();
+
+/* ---------- Hình mờ có tên người xem ---------- */
+function wmSync() {
+  let el = document.getElementById("wm");
+  if (!session) { el?.remove(); return; }
+  const label = `${myName()} · ${new Date().toLocaleDateString("vi-VN")} · ${session.user.id.slice(0, 4)}`;
+  const tw = label.length * 8.4, w = Math.round(tw * .92 + 70), h = Math.round(tw * .41 + 110);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><text transform="translate(24 ${h - 30}) rotate(-24)" font-family="sans-serif" font-size="15" fill="rgba(235,232,225,.085)" stroke="rgba(0,0,0,.18)" stroke-width=".6" paint-order="stroke">${esc(label)}</text></svg>`;
+  if (!el) { el = document.createElement("div"); el.id = "wm"; el.setAttribute("aria-hidden", "true"); document.body.appendChild(el); }
+  el.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+function wmGuard() {
+  if (!session) return;
+  const el = document.getElementById("wm");
+  const hidden = el && (getComputedStyle(el).display === "none" || getComputedStyle(el).visibility === "hidden" || Number(getComputedStyle(el).opacity) < .5);
+  if (!el || hidden) { el?.remove(); wmSync(); }
+}
+new MutationObserver(wmGuard).observe(document.body, { childList: true });
+setInterval(wmGuard, 4000);
+
+/* ---------- Lớp bảo vệ (hạn chế chụp và sao chép, không thể chặn hoàn toàn) ---------- */
+let awayTmp = false, awayOverride = false;
+function shieldSync() {
+  const away = !!session && entered && !awayOverride && (awayTmp || document.hidden || !document.hasFocus());
+  document.body.classList.toggle("away", away);
+}
+function hideBriefly(ms = 1500) { awayTmp = true; shieldSync(); setTimeout(() => { awayTmp = false; shieldSync(); }, ms); }
+addEventListener("blur", () => { awayOverride = false; shieldSync(); });
+addEventListener("focus", shieldSync);
+document.addEventListener("visibilitychange", () => { shieldSync(); if (!document.hidden) idleCheck(); });
+const unaway = () => { awayOverride = true; shieldSync(); window.focus(); };
+$("#away").addEventListener("click", unaway);
+$("#away").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") unaway(); });
+
+const inField = t => t instanceof Element && !!t.closest("input,textarea,select,[contenteditable]");
+document.addEventListener("contextmenu", e => { if (session && !inField(e.target)) e.preventDefault(); });
+document.addEventListener("dragstart", e => { if (session) e.preventDefault(); });
+document.addEventListener("selectstart", e => { if (session && !inField(e.target)) e.preventDefault(); });
+["copy", "cut"].forEach(t => document.addEventListener(t, e => { if (session && !inField(e.target)) e.preventDefault(); }));
+document.addEventListener("keydown", e => {
+  if (!session) return;
+  const k = (e.key || "").toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && (k === "p" || k === "s")) e.preventDefault();
+  if (e.metaKey && e.shiftKey && ["3", "4", "5"].includes(e.key)) hideBriefly(2500);   // chụp màn hình trên Mac
+});
+document.addEventListener("keyup", e => {
+  if (!session || e.key !== "PrintScreen") return;
+  hideBriefly();
+  try { navigator.clipboard.writeText(" "); } catch {}
+});
+
+/* ---------- Tự đăng xuất khi không thao tác ---------- */
+let idleT = null, lastAct = Date.now();
+function idleOut() {
+  if (!session) return;
+  loginNotice = "Bạn đã được đăng xuất vì không hoạt động trong 10 phút.";
+  db.auth.signOut();
+}
+function idleCheck() { if (session && Date.now() - lastAct > IDLE_MS) idleOut(); }
+function bump() {
+  if (!session) return;
+  lastAct = Date.now();
+  clearTimeout(idleT);
+  idleT = setTimeout(idleOut, IDLE_MS);
+}
+let lastBump = 0;
+["pointerdown", "pointermove", "keydown", "scroll", "wheel", "touchstart"].forEach(t =>
+  addEventListener(t, () => { const n = Date.now(); if (n - lastBump > 1000) { lastBump = n; bump(); } }, { passive: true, capture: true }));
+
+/* ---------- Hiệu ứng: vệt sáng, hiện dần, dòng thời gian, trình xem ảnh ---------- */
+(function glow() {
+  if (RM.matches || !matchMedia("(pointer:fine)").matches) return;
+  const g = $("#glow");
+  let x = innerWidth / 2, y = innerHeight / 3, tx = x, ty = y, run = false;
+  const tick = () => {
+    x += (tx - x) * .12; y += (ty - y) * .12;
+    g.style.transform = `translate3d(${x - 260}px,${y - 260}px,0)`;
+    if (Math.abs(tx - x) + Math.abs(ty - y) > .5) requestAnimationFrame(tick); else run = false;
+  };
+  addEventListener("pointermove", e => { tx = e.clientX; ty = e.clientY; g.classList.add("on"); if (!run) { run = true; requestAnimationFrame(tick); } }, { passive: true });
+})();
+
+let io = null;
+function reveal() {
+  if (!("IntersectionObserver" in window)) return;
+  io?.disconnect();
+  const els = [...$app.querySelectorAll("#app > h1, #app > p, #app > form, #app > .filters, #app > .layout > .infobox, #app article > *, .list li, .gal figure")];
+  els.forEach(e => e.classList.add("rv"));
+  io = new IntersectionObserver(es => {
+    let k = 0;
+    es.filter(x => x.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top).forEach(x => {
+      x.target.style.setProperty("--i", Math.min(k++, 9));
+      x.target.classList.add("in");
+      io.unobserve(x.target);
+    });
+  }, { rootMargin: "0px 0px -6% 0px", threshold: .01 });
+  els.forEach(e => io.observe(e));
+}
+
+let tls = [], tlBusy = false;
+function tlUpdate() {
+  tls.forEach(t => {
+    if (!t.classList.contains("draw")) return;
+    const r = t.getBoundingClientRect();
+    const p = Math.max(0, Math.min(1, (innerHeight * .85 - r.top) / Math.max(r.height, 1)));
+    t.style.setProperty("--p", p);
+    t.querySelectorAll("li").forEach(li => li.classList.toggle("lit", li.offsetTop + 9 <= p * r.height + 4));
+  });
+}
+function tlInit(draw) {
+  tls = [...document.querySelectorAll("ol.tl")];
+  if (draw) tls.forEach(t => t.classList.add("draw"));
+  tlUpdate();
+}
+addEventListener("scroll", () => { if (!tlBusy) { tlBusy = true; requestAnimationFrame(() => { tlBusy = false; tlUpdate(); }); } }, { passive: true });
+addEventListener("resize", tlUpdate);
+
+let lb = null;
+async function openLb(list, i, thumb) {
+  closeLb(true);
+  const el = document.createElement("div");
+  el.className = "lb"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Xem ảnh");
+  el.innerHTML = `<img alt="">
+    <button class="lbx" data-lb="close" type="button" aria-label="Đóng">×</button>
+    ${list.length > 1 ? '<button class="lbn prev" data-lb="prev" type="button" aria-label="Ảnh trước">‹</button><button class="lbn next" data-lb="next" type="button" aria-label="Ảnh sau">›</button>' : ""}`;
+  const img = el.firstElementChild;
+  img.src = list[i].src;
+  document.body.appendChild(el);
+  lb = { el, img, list, i, thumb };
+  try { await img.decode(); } catch {}
+  if (lb?.el !== el) return;
+  const to = img.getBoundingClientRect(), from = thumb?.getBoundingClientRect();
+  el.classList.add("in");
+  if (from && from.width && !RM.matches) {
+    const dx = from.left + from.width / 2 - (to.left + to.width / 2), dy = from.top + from.height / 2 - (to.top + to.height / 2);
+    img.style.transition = "none";
+    img.style.transform = `translate(${dx}px,${dy}px) scale(${from.width / to.width})`;
+    img.getBoundingClientRect();
+    img.style.transition = "transform .5s cubic-bezier(.2,.8,.2,1),opacity .2s";
+    img.style.transform = "";
+  }
+  el.addEventListener("click", e => {
+    const b = e.target.closest("[data-lb]");
+    if (b) { b.dataset.lb === "close" ? closeLb() : stepLb(b.dataset.lb === "next" ? 1 : -1); }
+    else if (e.target === el) closeLb();
+  });
+}
+async function stepLb(d) {
+  if (!lb) return;
+  const s = lb, n = s.list.length;
+  s.i = (s.i + d + n) % n; s.thumb = s.list[s.i];
+  s.img.style.opacity = 0;
+  await sleep(RM.matches ? 0 : 160);
+  s.img.src = s.list[s.i].src;
+  try { await s.img.decode(); } catch {}
+  s.img.style.opacity = 1;
+}
+function closeLb(now) {
+  if (!lb) return;
+  const { el, img, thumb } = lb; lb = null;
+  if (now || RM.matches) return el.remove();
+  el.classList.remove("in");
+  if (thumb?.isConnected) {
+    const f = thumb.getBoundingClientRect(), t = img.getBoundingClientRect();
+    if (f.width && t.width) {
+      img.style.transition = "transform .35s ease";
+      img.style.transform = `translate(${f.left + f.width / 2 - (t.left + t.width / 2)}px,${f.top + f.height / 2 - (t.top + t.height / 2)}px) scale(${f.width / t.width})`;
+    }
+  }
+  setTimeout(() => el.remove(), 350);
+}
+document.addEventListener("keydown", e => {
+  if (!lb) return;
+  if (e.key === "Escape") closeLb();
+  if (e.key === "ArrowRight") stepLb(1);
+  if (e.key === "ArrowLeft") stepLb(-1);
+});
+
+/* ---------- Hiển thị trang ---------- */
+let animateNext = true, leaveAt = 0;
+async function show(html) {
+  const nav = animateNext; animateNext = false;
+  if (leaveAt) { const w = 150 - (performance.now() - leaveAt); if (w > 0) await sleep(w); }
+  leaveAt = 0; $app.classList.remove("leave");
+  closeLb(true);
+  $app.innerHTML = html;
+  const fx = nav && !RM.matches;
+  if (nav) scrollTo(0, 0);
+  if (fx) reveal();
+  tlInit(fx);
+}
 
 async function refreshAuth() {
   session = (await db.auth.getSession()).data.session;
@@ -110,32 +566,26 @@ async function refreshAuth() {
   admin = false;
   if (session) admin = !!(await db.from("admins").select("user_id").eq("user_id", session.user.id).maybeSingle()).data;
   $("#nav").innerHTML = session
-    ? `<span class="meta">Xin chào, ${esc(myName())}</span>${admin ? '<a href="#/new">+ Thêm bạn</a>' : ""}<a href="#/doi-mat-khau">Đổi mật khẩu</a><button data-act="logout">Đăng xuất</button>`
-    : `<a href="#/login">Đăng nhập</a>`;
-}
-
-async function upload(file, pid) {
-  const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
-  const path = `${pid}/${crypto.randomUUID()}.${ext}`;
-  const { error } = await db.storage.from("photos").upload(path, file, { contentType: file.type });
-  if (error) throw error;
-  return db.storage.from("photos").getPublicUrl(path).data.publicUrl;
-}
-async function addImages(storyId, files) {
-  for (const f of files) await ok(db.from("story_images").insert({ story_id: storyId, url: await upload(f, cur.id) }));
+    ? `<span class="meta">Xin chào, ${esc(myName())}</span>${admin ? '<a href="#/new">+ Thêm bạn</a><a href="#/nhac">Nhạc nền</a>' : ""}<a href="#/doi-mat-khau">Đổi mật khẩu</a><button data-act="logout">Đăng xuất</button>`
+    : "";
+  wmSync();
+  if (session) { bump(); music.initSite(session.user.id); }
+  else { clearTimeout(idleT); music.stop(); signed.clear(); closeLb(true); }
+  shieldSync();
 }
 
 /* ---------- Trang chủ ---------- */
 async function home() {
   const { data, error } = await db.from("people").select("slug,name,nickname,zodiac,status,photo_url").order("name");
-  if (error) return $app.innerHTML = `<p>Không tải được hồ sơ. Hãy kiểm tra lại địa chỉ và khóa Supabase.</p>`;
-  $app.innerHTML = `
+  if (error) return show(`<p>Không tải được hồ sơ. Hãy kiểm tra lại địa chỉ và khóa Supabase.</p>`);
+  await sign(data.map(p => p.photo_url));
+  await show(`
     <h1>Tất cả sai lầm</h1>
     <div class="filters">
       <input id="q" type="search" placeholder="Tìm theo tên hoặc biệt danh" aria-label="Tìm kiếm">
       <select id="z" aria-label="Cung hoàng đạo"><option value="">Mọi cung hoàng đạo</option>${ZODIAC.map(z => `<option value="${z}">${ZVI[z]}</option>`).join("")}</select>
       <select id="s" aria-label="Trạng thái"><option value="">Hiện tại và đã từng</option><option value="active">Đang là bạn</option><option value="former">Đã hết là bạn</option></select>
-    </div><ul class="list" id="list"></ul>`;
+    </div><ul class="list" id="list"></ul>`);
   const draw = () => {
     const q = $("#q").value.toLowerCase(), z = $("#z").value, s = $("#s").value;
     const rows = data.filter(p => (!q || (p.name + " " + (p.nickname || "")).toLowerCase().includes(q)) && (!z || p.zodiac === z) && (!s || p.status === s));
@@ -146,38 +596,58 @@ async function home() {
   };
   $app.querySelectorAll("input,select").forEach(el => el.addEventListener("input", draw));
   draw();
+  // Danh sách vừa được vẽ lại sau khi trang đã hiện: cho các thẻ hiện dần theo cuộn
+  if (!RM.matches && io) $app.querySelectorAll(".list li").forEach(e => { if (!e.classList.contains("rv")) { e.classList.add("rv"); io.observe(e); } });
 }
 
 /* ---------- Đăng nhập và đổi mật khẩu ---------- */
 function loginPage() {
-  $app.innerHTML = `<h1>Đăng nhập</h1>
+  const note = loginNotice; loginNotice = "";
+  return show(`<h1>Đăng nhập</h1>
+    <p class="msg">Nội dung chỉ hiển thị với thành viên.</p>
     <form class="cm" data-form="login"><input type="email" name="e" placeholder="Email" required autocomplete="username">
     <input type="password" name="p" placeholder="Mật khẩu" required autocomplete="current-password">
-    <button class="primary">Đăng nhập</button><span class="msg" id="fm">Tài khoản do quản trị viên cấp cho bạn.</span></form>`;
+    <button class="primary">Đăng nhập</button><span class="msg" id="fm">${esc(note) || "Tài khoản do quản trị viên cấp cho bạn."}</span></form>`);
 }
 function pwPage() {
   if (!session) { location.hash = "#/login"; return; }
   const first = !meta().pw_changed;
-  $app.innerHTML = `<h1>${first ? "Thiết lập tài khoản" : "Đổi mật khẩu"}</h1>
+  return show(`<h1>${first ? "Thiết lập tài khoản" : "Đổi mật khẩu"}</h1>
     <p class="msg">${first ? "Đây là lần đăng nhập đầu tiên. Hãy đặt mật khẩu mới cho riêng bạn." : "Nhập mật khẩu mới."}</p>
     <form class="cm" data-form="pw"><input name="n" placeholder="Tên hiển thị khi bình luận" maxlength="40" required value="${esc(meta().display_name || "")}">
     <input type="password" name="p" placeholder="Mật khẩu mới (ít nhất 8 ký tự)" minlength="8" required autocomplete="new-password">
     <input type="password" name="p2" placeholder="Nhập lại mật khẩu mới" minlength="8" required autocomplete="new-password">
-    <button class="primary">Lưu mật khẩu</button><span class="msg" id="fm"></span></form>`;
+    <button class="primary">Lưu mật khẩu</button><span class="msg" id="fm"></span></form>`);
+}
+
+/* ---------- Nhạc nền chung của trang ---------- */
+async function musicPage() {
+  if (!admin) return show("<p>Chỉ quản trị viên mới dùng được trang này.</p>");
+  const rows = (await db.from("site_settings").select("key,value").in("key", ["theme_path", "theme_title"])).data || [];
+  const m = Object.fromEntries(rows.map(r => [r.key, r.value]));
+  await show(`<p><a href="#/">← Quay lại</a></p>
+    <h1>Nhạc nền của trang</h1>
+    <p class="msg">Bài này phát ở trang chủ và ở mọi hồ sơ chưa có nhạc riêng. Mỗi hồ sơ có thể có bài riêng trong phần “Sửa hồ sơ”. Hãy dùng bài bạn có bản quyền hoặc nhạc miễn phí bản quyền.</p>
+    <p>${m.theme_path ? `Bài hiện tại: <strong>${esc(m.theme_title || "Nhạc nền của trang")}</strong>` : "Chưa có bài nào."}</p>
+    <form class="cm" data-form="sitesong" data-old="${esc(m.theme_path || "")}">
+      <label class="meta">File nhạc (mp3 hoặc m4a, tối đa 15 MB)<input type="file" name="song" accept="audio/*" required></label>
+      <input name="title" placeholder="Tên bài hát (không bắt buộc)" maxlength="80">
+      <button class="primary">${m.theme_path ? "Thay bài hát" : "Tải bài hát lên"}</button></form>
+    ${m.theme_path ? `<p><button class="x" data-act="delsite" data-old="${esc(m.theme_path)}">Gỡ bài hát chung</button></p>` : ""}`);
 }
 
 /* ---------- Thêm / sửa người ---------- */
 async function personPage(slug) {
-  if (!admin) return $app.innerHTML = "<p>Chỉ quản trị viên mới dùng được trang này.</p>";
+  if (!admin) return show("<p>Chỉ quản trị viên mới dùng được trang này.</p>");
   let p = { status: "active" }, addr = "";
   if (slug) {
     p = (await db.from("people").select("*").eq("slug", slug).maybeSingle()).data;
-    if (!p) return $app.innerHTML = "<p>Không tìm thấy hồ sơ.</p>";
+    if (!p) return show("<p>Không tìm thấy hồ sơ.</p>");
     addr = (await db.from("people_private").select("address").eq("person_id", p.id).maybeSingle()).data?.address || "";
   }
-  $app.innerHTML = `<p><a href="#/${p.id ? "p/" + encodeURIComponent(p.slug) : ""}">← Quay lại</a></p>
+  await show(`<p><a href="#/${p.id ? "p/" + encodeURIComponent(p.slug) : ""}">← Quay lại</a></p>
     <h1>${p.id ? "Sửa hồ sơ" : "Thêm bạn mới"}</h1>
-    <form class="cm" data-form="person" ${p.id ? `data-id="${p.id}" data-slug="${esc(p.slug)}"` : ""}>
+    <form class="cm" data-form="person" ${p.id ? `data-id="${p.id}" data-slug="${esc(p.slug)}" data-photo="${esc(p.photo_url || "")}" data-song="${esc(p.theme_song || "")}"` : ""}>
       <input name="name" placeholder="Họ và tên" required value="${esc(p.name)}">
       ${p.id ? "" : '<input name="slug" placeholder="Đường dẫn (để trống sẽ tự tạo từ tên)">'}
       <input name="nickname" placeholder="Biệt danh" value="${esc(p.nickname)}">
@@ -189,8 +659,11 @@ async function personPage(slug) {
       <textarea name="re" rows="3" placeholder="Lý do không còn là bạn (nếu đã hết là bạn)">${esc(p.reason_ended)}</textarea>
       <input name="addr" placeholder="Địa chỉ nhà (chỉ quản trị viên thấy)" value="${esc(addr)}">
       <label class="meta">Ảnh đại diện<input type="file" name="photo" accept="image/*"></label>
+      <label class="meta">Nhạc chủ đề của người này (mp3 hoặc m4a, tối đa 15 MB)${p.theme_song ? ` – hiện có: ${esc(p.theme_title || "một bài hát")}` : ""}<input type="file" name="song" accept="audio/*"></label>
+      <input name="songtitle" placeholder="Tên bài hát (không bắt buộc)" maxlength="80" value="${esc(p.theme_title)}">
+      ${p.theme_song ? '<label class="chk meta"><input type="checkbox" name="rmsong"> Gỡ bài hát hiện tại (hồ sơ sẽ dùng nhạc nền chung)</label>' : ""}
       <button class="primary">Lưu hồ sơ</button></form>
-    ${p.id ? `<p><button class="x" data-act="delperson" data-id="${p.id}">Xóa người này</button></p>` : ""}`;
+    ${p.id ? `<p><button class="x" data-act="delperson" data-id="${p.id}">Xóa người này</button></p>` : ""}`);
 }
 
 /* ---------- Hồ sơ ---------- */
@@ -202,35 +675,35 @@ const storyForm = (s = {}) => `<form class="cm" data-form="story" ${s.id ? `data
 
 async function profile(slug) {
   const { data: p } = await db.from("people").select("*").eq("slug", slug).maybeSingle();
-  if (!p) return $app.innerHTML = `<p>Không tìm thấy hồ sơ. <a href="#/">Quay lại danh sách "bạn bè"</a></p>`;
+  if (!p) { music.setTrack(null); return show(`<p>Không tìm thấy hồ sơ. <a href="#/">Quay lại danh sách "bạn bè"</a></p>`); }
   cur = p;
+  music.setTrack(p.theme_song ? { path: p.theme_song, title: p.theme_title || `Nhạc của ${p.name}` } : null);
   const [jobs, events, rx, st, cm, pv] = await Promise.all([
     db.from("jobs").select("*").eq("person_id", p.id).order("start_year", { ascending: false }),
     db.from("timeline_events").select("*").eq("person_id", p.id).order("event_date"),
     db.from("reaction_counts").select("emoji,count").eq("person_id", p.id),
     db.from("stories").select("*, story_images(id,url)").eq("person_id", p.id).order("created_at"),
-    session ? db.from("comments").select("id,user_id,author_name,body,created_at").eq("person_id", p.id).order("created_at", { ascending: false }) : { data: [] },
+    db.from("comments").select("id,user_id,author_name,body,created_at").eq("person_id", p.id).order("created_at", { ascending: false }),
     admin ? db.from("people_private").select("address").eq("person_id", p.id).maybeSingle() : { data: null }
   ]);
+  await sign([p.photo_url, ...(st.data || []).flatMap(s => (s.story_images || []).map(i => i.url))]);
   const evs = events.data || [], counts = Object.fromEntries((rx.data || []).map(r => [r.emoji, Number(r.count)]));
   const former = p.status === "former";
   const evList = list => list.length ? `<ol class="tl">${list.map(e => `<li><strong>${esc(e.event_date)}</strong> · ${esc(e.title)}${admin ? ` <button class="x" data-act="delev" data-id="${e.id}">Xóa</button>` : ""}${e.description ? `<br><span class="meta pre">${esc(e.description)}</span>` : ""}</li>`).join("")}</ol>` : "";
   const evForm = sid => admin ? `<details class="adm"><summary>+ Thêm mốc thời gian</summary><form class="cm" data-form="ev" data-story="${sid || ""}"><input type="date" name="d" required><input name="t" placeholder="Tiêu đề mốc" required><textarea name="x" rows="2" placeholder="Mô tả (không bắt buộc)"></textarea><button class="primary">Lưu mốc thời gian</button></form></details>` : "";
-  const gallery = imgs => imgs.length ? `<div class="gal">${imgs.map(i => `<figure><a href="${safeImg(i.url)}" target="_blank" rel="noopener"><img src="${safeImg(i.url)}" alt="" loading="lazy"></a>${admin ? `<button class="x" data-act="delimg" data-id="${i.id}" data-url="${safeImg(i.url)}">Xóa ảnh</button>` : ""}</figure>`).join("")}</div>` : "";
+  const gallery = imgs => imgs.length ? `<div class="gal">${imgs.map(i => `<figure><button type="button" class="zoom" data-zoom aria-label="Phóng to ảnh"><img src="${safeImg(i.url)}" alt="" loading="lazy" draggable="false"></button>${admin ? `<button class="x" data-act="delimg" data-id="${i.id}" data-url="${esc(i.url)}">Xóa ảnh</button>` : ""}</figure>`).join("")}</div>` : "";
   const story = s => `<section><h2>${esc(s.title)}</h2><p class="pre">${esc(s.body)}</p>${gallery(s.story_images || [])}${evList(evs.filter(e => e.story_id === s.id))}${evForm(s.id)}
     ${admin ? `<details class="adm"><summary>Sửa câu chuyện và thêm ảnh</summary>${storyForm(s)}<p><button class="x" data-act="delst" data-id="${s.id}">Xóa câu chuyện này</button></p></details>` : ""}</section>`;
-  const comments = session
-    ? `<div>${cm.data?.length ? cm.data.map(c => `<div class="comment"><strong>${esc(c.author_name)}</strong> <span class="meta">${new Date(c.created_at).toLocaleDateString("vi-VN")}</span>${admin || c.user_id === session.user.id ? ` <button class="x" data-act="delcm" data-id="${c.id}">Xóa</button>` : ""}<br><span class="pre">${esc(c.body)}</span></div>`).join("") : `<p class="msg">Chưa có bình luận. Hãy là người đầu tiên.</p>`}</div>
-       <form class="cm" data-form="comment"><textarea name="b" rows="3" placeholder="Viết bình luận" maxlength="1000" required></textarea><button class="primary">Gửi bình luận</button></form>`
-    : `<p class="msg">Bạn cần <a href="#/login">đăng nhập</a> bằng tài khoản được cấp để xem và viết bình luận.</p>`;
+  const comments = `<div>${cm.data?.length ? cm.data.map(c => `<div class="comment"><strong>${esc(c.author_name)}</strong> <span class="meta">${new Date(c.created_at).toLocaleDateString("vi-VN")}</span>${admin || c.user_id === session.user.id ? ` <button class="x" data-act="delcm" data-id="${c.id}">Xóa</button>` : ""}<br><span class="pre">${esc(c.body)}</span></div>`).join("") : `<p class="msg">Chưa có bình luận. Hãy là người đầu tiên.</p>`}</div>
+     <form class="cm" data-form="comment"><textarea name="b" rows="3" placeholder="Viết bình luận" maxlength="1000" required></textarea><button class="primary">Gửi bình luận</button></form>`;
 
   document.title = p.name + " – NYCkipedia";
-  $app.innerHTML = `
+  await show(`
     <p><a href="#/">← Tất cả "bạn bè"</a>${admin ? ` · <a href="#/edit/${encodeURIComponent(p.slug)}">Sửa hồ sơ</a>` : ""}</p>
     <h1>${esc(p.name)}</h1>
     <div class="layout">
       <aside class="infobox">
-        ${safeImg(p.photo_url) ? `<img src="${safeImg(p.photo_url)}" alt="${esc(p.name)}">` : ""}
+        ${safeImg(p.photo_url) ? `<button type="button" class="zoom" data-zoom aria-label="Phóng to ảnh"><img src="${safeImg(p.photo_url)}" alt="${esc(p.name)}" draggable="false"></button>` : ""}
         <dl>
           <dt>Biệt danh</dt><dd>${esc(p.nickname || "–")}</dd>
           <dt>Cung</dt><dd>${zvi(p.zodiac)}</dd>
@@ -254,7 +727,7 @@ async function profile(slug) {
         <div class="reactions">${EMOJI.map(e => `<button data-e="${e}" aria-label="Thả cảm xúc ${e}">${e}<b>${counts[e] || 0}</b></button>`).join("")}</div>
         <h2>Bình luận</h2>${comments}
       </article>
-    </div>`;
+    </div>`);
 
   $app.querySelectorAll(".reactions button").forEach(btn => btn.addEventListener("click", async () => {
     const b = btn.querySelector("b"); b.textContent = Number(b.textContent) + 1;
@@ -268,7 +741,8 @@ const forms = {
   async login(f) {
     const { error } = await db.auth.signInWithPassword({ email: f.elements.e.value.trim(), password: f.elements.p.value });
     if (error) return $("#fm").textContent = "Sai email hoặc mật khẩu.";
-    location.hash = "#/"; route();
+    const to = want && want !== "#/login" ? want : "#/"; want = "";
+    location.hash = to; route();
   },
   async pw(f) {
     const v = f.elements;
@@ -278,14 +752,36 @@ const forms = {
     location.hash = "#/"; route();
   },
   async person(f) {
-    const v = Object.fromEntries(new FormData(f)), file = f.elements.photo.files[0];
+    const v = Object.fromEntries(new FormData(f)), file = f.elements.photo.files[0], song = f.elements.song.files[0];
+    if (song && song.size > MAX_SONG) throw new Error("File nhạc lớn hơn 15 MB. Hãy chọn file nhỏ hơn.");
     const row = { name: v.name.trim(), nickname: v.nickname || null, zodiac: v.zodiac || null, birth_date: v.birth || null, status: v.status, intro: v.intro || null, reason_friends: v.rf || null, reason_ended: v.status === "former" ? (v.re || null) : null };
     let id = f.dataset.id, slug = f.dataset.slug;
     if (id) await ok(db.from("people").update(row).eq("id", id));
     else { slug = v.slug?.trim() || slugify(v.name); id = (await ok(db.from("people").insert({ ...row, slug }).select().single())).id; }
-    if (file) await ok(db.from("people").update({ photo_url: await upload(file, id) }).eq("id", id));
+    if (file) {
+      await ok(db.from("people").update({ photo_url: await upload(file, id) }).eq("id", id));
+      if (f.dataset.photo) removeFile("photos", f.dataset.photo);
+    }
     await ok(db.from("people_private").upsert({ person_id: id, address: v.addr || null }));
+    const oldSong = f.dataset.song || "", rm = !!f.elements.rmsong?.checked, title = (v.songtitle || "").trim();
+    if (song || rm || oldSong || title) {
+      let songPath = oldSong || null;
+      if (song) songPath = await uploadSong(song, "people/" + id);
+      else if (rm) songPath = null;
+      await ok(db.from("people").update({ theme_song: songPath, theme_title: songPath ? (title || null) : null }).eq("id", id));
+      if (oldSong && oldSong !== songPath) removeFile("music", oldSong);
+    }
     location.hash = "#/p/" + encodeURIComponent(slug); route();
+  },
+  async sitesong(f) {
+    const song = f.elements.song.files[0];
+    if (!song) throw new Error("Hãy chọn một file nhạc.");
+    if (song.size > MAX_SONG) throw new Error("File nhạc lớn hơn 15 MB. Hãy chọn file nhỏ hơn.");
+    const path = await uploadSong(song, "site");
+    await ok(db.from("site_settings").upsert([{ key: "theme_path", value: path }, { key: "theme_title", value: f.elements.title.value.trim() || null }]));
+    if (f.dataset.old) removeFile("music", f.dataset.old);
+    await music.refreshSite(session.user.id);
+    route();
   },
   async story(f) {
     const v = f.elements; let sid = f.dataset.id;
@@ -315,40 +811,80 @@ document.addEventListener("submit", async ev => {
   finally { btn.disabled = false; btn.textContent = label; }
 });
 document.addEventListener("click", async ev => {
+  const z = ev.target.closest("[data-zoom]");
+  if (z) {
+    ev.preventDefault();
+    const imgs = [...(z.closest(".gal") || z.parentElement).querySelectorAll("[data-zoom] img")];
+    const t = z.querySelector("img");
+    return openLb(imgs, Math.max(0, imgs.indexOf(t)), t);
+  }
   const b = ev.target.closest("[data-act]");
   if (!b) return;
   const a = b.dataset.act, id = b.dataset.id;
   try {
     if (a === "logout") { await db.auth.signOut(); location.hash = "#/"; return route(); }
     if (!confirm("Bạn chắc chắn muốn xóa?")) return;
+    if (a === "delsite") {
+      await ok(db.from("site_settings").delete().in("key", ["theme_path", "theme_title"]));
+      removeFile("music", b.dataset.old);
+      await music.refreshSite(session.user.id);
+      return route();
+    }
     if (a === "delperson") { await ok(db.from("people").delete().eq("id", id)); location.hash = "#/"; return route(); }
     if (a === "delst") await ok(db.from("stories").delete().eq("id", id));
     if (a === "delev") await ok(db.from("timeline_events").delete().eq("id", id));
     if (a === "delcm") await ok(db.from("comments").delete().eq("id", id));
     if (a === "delimg") {
       await ok(db.from("story_images").delete().eq("id", id));
-      const path = (b.dataset.url || "").split("/photos/")[1];
-      if (path) await db.storage.from("photos").remove([path]);
+      removeFile("photos", b.dataset.url || "");
     }
     profile(cur.slug);
   } catch (e) { alert("Có lỗi: " + e.message); }
 });
 
+/* ---------- Cổng vào ---------- */
+$("#hdr").inert = true; $app.inert = true;
+$("#enter").focus();
+$("#enter").addEventListener("click", () => {
+  entered = true;
+  music.gesture();
+  const g = $("#gate");
+  g.classList.add("out");
+  $("#hdr").inert = false; $app.inert = false;
+  setTimeout(() => g.remove(), 900);
+  shieldSync(); bump();
+});
+
 /* ---------- Điều hướng ---------- */
-async function route() {
-  await refreshAuth();
-  const h = location.hash; let m;
-  document.title = "NYCkipedia";
-  if (session && !admin && !meta().pw_changed && h !== "#/doi-mat-khau") { location.hash = "#/doi-mat-khau"; return; }
-  if (h === "#/login") return loginPage();
-  if (h === "#/doi-mat-khau") return pwPage();
-  if (h === "#/new") return personPage();
-  if ((m = h.match(/^#\/edit\/(.+)$/))) return personPage(decodeURIComponent(m[1]));
-  if ((m = h.match(/^#\/p\/(.+)$/))) return profile(decodeURIComponent(m[1]));
-  home();
+async function doRoute() {
+  animateNext = true;
+  if (!RM.matches && $app.firstElementChild) { $app.classList.add("leave"); leaveAt = performance.now(); }
+  try {
+    await refreshAuth();
+    const h = location.hash; let m;
+    document.title = "NYCkipedia";
+    // Tường đăng nhập: chưa đăng nhập thì chỉ thấy màn hình đăng nhập, không truy vấn gì cả
+    if (!session) {
+      if (h && h !== "#/" && h !== "#/login") want = h;
+      return await loginPage();
+    }
+    if (h === "#/login") { location.hash = "#/"; return; }
+    if (!admin && !meta().pw_changed && h !== "#/doi-mat-khau") { location.hash = "#/doi-mat-khau"; return; }
+    if (h !== "#/doi-mat-khau" && !h.startsWith("#/p/")) music.setTrack(null);
+    if (h === "#/doi-mat-khau") return await pwPage();
+    if (h === "#/new") return await personPage();
+    if (h === "#/nhac") return await musicPage();
+    if ((m = h.match(/^#\/edit\/(.+)$/))) return await personPage(decodeURIComponent(m[1]));
+    if ((m = h.match(/^#\/p\/(.+)$/))) return await profile(decodeURIComponent(m[1]));
+    await home();
+  } finally {
+    leaveAt = 0; $app.classList.remove("leave");
+  }
 }
+let routeT = 0;
+function route() { clearTimeout(routeT); routeT = setTimeout(doRoute, 30); }
 addEventListener("hashchange", route);
-db.auth.onAuthStateChange((ev, s) => { if ((s?.user?.id || null) !== lastUid) setTimeout(route, 0); });
+db.auth.onAuthStateChange((ev, s) => { if (ev !== "INITIAL_SESSION" && (s?.user?.id || null) !== lastUid) route(); });
 route();
 </script>
 </body>
