@@ -141,6 +141,9 @@ form.cm{display:grid;gap:10px;margin-top:14px;max-width:580px}
 
 .lbc{position:absolute;bottom:18px;left:0;right:0;margin:0;padding:0 70px;text-align:center;font-size:.92rem;color:var(--ink)}
 .gal figcaption{margin-top:6px;font-size:.82rem;line-height:1.4}
+.sk{height:64px;border-radius:14px;margin:14px 0;background:linear-gradient(90deg,#131317,#1c1c22,#131317);background-size:200% 100%;animation:sh 1.4s linear infinite}@keyframes sh{to{background-position:-200% 0}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:70;display:flex;gap:14px;align-items:center;padding:10px 12px 10px 18px;background:#1b1b21;border:1px solid var(--line);border-radius:99px;box-shadow:0 14px 34px -12px #000}
+.md p{margin:.5em 0}.md blockquote{margin:.6em 0;padding:2px 14px;border-left:2px solid var(--link);color:var(--mute)}.md ul{margin:.5em 0}
 /* Lớp bảo vệ */
 #wm{position:fixed;inset:0;z-index:999;pointer-events:none}
 .awaymsg{position:fixed;inset:0;z-index:90;display:none;place-items:center;text-align:center;padding:24px;cursor:pointer;color:var(--ink);font:500 1.3rem Newsreader,serif}
@@ -162,7 +165,7 @@ body.away > :not(.awaymsg):not(#wm){filter:blur(24px) brightness(.5)}
 <div class="aurora" aria-hidden="true"></div>
 <div class="glow" id="glow" aria-hidden="true"></div>
 <header id="hdr"><div class="wrap"><a class="logo" href="#/">NYCkipedia</a><nav class="nav" id="nav"></nav></div></header>
-<main class="wrap" id="app">Đang tải…</main>
+<main class="wrap" id="app"><div class="sk"></div><div class="sk"></div><div class="sk"></div></main>
 
 <div class="music" id="music" role="group" aria-label="Nhạc nền">
   <button class="pp" id="mpp" type="button" aria-label="Phát nhạc"></button>
@@ -194,6 +197,26 @@ const MAX_SONG = 15 * 1024 * 1024;   // giới hạn file nhạc 15 MB
 const ZODIAC = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"];
 const ZVI = {Aries:"Bạch Dương",Taurus:"Kim Ngưu",Gemini:"Song Tử",Cancer:"Cự Giải",Leo:"Sư Tử",Virgo:"Xử Nữ",Libra:"Thiên Bình",Scorpio:"Bọ Cạp",Sagittarius:"Nhân Mã",Capricorn:"Ma Kết",Aquarius:"Bảo Bình",Pisces:"Song Ngư"};
 const zvi = z => ZVI[z] || "–";
+const CG = ["Thân","Dậu","Tuất","Hợi","Tý","Sửu","Dần","Mão","Thìn","Tỵ","Ngọ","Mùi"];
+const cg = d => d ? CG[+d.slice(0, 4) % 12] : "";
+const md = s => {
+  const inl = t => t.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/(^|[^*])\*([^*]+)\*/g, "$1<em>$2</em>");
+  let o = "", ul = false;
+  for (const l of esc(s).split("\n")) {
+    const li = /^[-*] (.+)/.exec(l);
+    if (li && !ul) { o += "<ul>"; ul = true; } else if (!li && ul) { o += "</ul>"; ul = false; }
+    o += li ? "<li>" + inl(li[1]) + "</li>" : /^&gt; ?/.test(l) ? "<blockquote>" + inl(l.replace(/^&gt; ?/, "")) + "</blockquote>" : l.trim() ? "<p>" + inl(l) + "</p>" : "";
+  }
+  return o + (ul ? "</ul>" : "");
+};
+function toast(msg, undo) {
+  document.querySelector(".toast")?.remove();
+  const t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status");
+  t.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button type="button">Hoàn tác</button>' : ""}`;
+  document.body.appendChild(t);
+  t.querySelector("button")?.addEventListener("click", async () => { t.remove(); try { await undo(); } catch (e) { alert("Có lỗi: " + e.message); } });
+  setTimeout(() => t.remove(), 8000);
+}
 const EMOJI = ["❤️","😂","😮","😢","🔥","👏"];
 const $ = s => document.querySelector(s);
 const $app = $("#app");
@@ -589,7 +612,7 @@ async function refreshAuth() {
   admin = false;
   if (session) { if (adminUid !== session.user.id) { adminVal = !!(await db.from("admins").select("user_id").eq("user_id", session.user.id).maybeSingle()).data; adminUid = session.user.id; } admin = adminVal; }
   $("#nav").innerHTML = session
-    ? `<span class="meta">Xin chào, ${esc(myName())}</span>${admin ? '<a href="#/new">+ Thêm bạn</a><a href="#/nhac">Nhạc nền</a>' : ""}<button data-act="rand">🎲 Ngẫu nhiên</button><a href="#/doi-mat-khau">Đổi mật khẩu</a><button data-act="logout">Đăng xuất</button>`
+    ? `<span class="meta">Xin chào, ${esc(myName())}</span>${admin ? '<a href="#/new">+ Thêm bạn</a><a href="#/nhac">Nhạc nền</a>' : ""}<a href="#/dong-thoi-gian">Dòng thời gian</a><a href="#/thong-ke">Thống kê</a>${admin ? '<button data-act="backup">Sao lưu</button>' : ""}<button data-act="rand">🎲 Ngẫu nhiên</button><a href="#/doi-mat-khau">Đổi mật khẩu</a><button data-act="logout">Đăng xuất</button>`
     : "";
   wmSync();
   if (session) { bump(); music.initSite(session.user.id); }
@@ -612,8 +635,11 @@ async function home() {
   if (error) return show(`<p>Không tải được hồ sơ. Hãy kiểm tra lại địa chỉ và khóa Supabase.</p>`);
   data.sort((a, b) => vi.compare(a.name.trim().split(/\s+/).pop(), b.name.trim().split(/\s+/).pop()) || vi.compare(a.name, b.name));
   await sign(data.map(p => p.photo_url));
+  const now = new Date(), md2 = String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+  const otdRows = ((await db.from("timeline_events").select("event_date,title,people(name,slug)").is("deleted_at", null)).data || []).filter(e => e.event_date.slice(5) === md2 && +e.event_date.slice(0, 4) < now.getFullYear());
+  const otd = otdRows.length ? `<p class="msg">📅 Ngày này năm xưa: ${otdRows.map(e => `${e.event_date.slice(0, 4)} · ${esc(e.title)} (<a href="#/p/${encodeURIComponent(e.people?.slug || "")}">${esc(e.people?.name || "")}</a>)`).join(" · ")}</p>` : "";
   await show(`
-    <h1>Tất cả sai lầm</h1>${bdayStrip(data)}
+    <h1>Tất cả sai lầm</h1>${bdayStrip(data)}${otd}
     <div class="filters">
       <input id="q" type="search" placeholder="Tìm theo tên hoặc biệt danh" aria-label="Tìm kiếm">
       <select id="z" aria-label="Cung hoàng đạo"><option value="">Mọi cung hoàng đạo</option>${ZODIAC.map(z => `<option value="${z}">${ZVI[z]}</option>`).join("")}</select>
@@ -695,6 +721,7 @@ async function personPage(slug) {
       <label class="meta">Nhạc chủ đề của người này (mp3 hoặc m4a, tối đa 15 MB)${p.theme_song ? ` – hiện có: ${esc(p.theme_title || "một bài hát")}` : ""}<input type="file" name="song" accept="audio/*"></label>
       <input name="songtitle" placeholder="Tên bài hát (không bắt buộc)" maxlength="80" value="${esc(p.theme_title)}">
       ${p.theme_song ? '<label class="chk meta"><input type="checkbox" name="rmsong"> Gỡ bài hát hiện tại (hồ sơ sẽ dùng nhạc nền chung)</label>' : ""}
+      <label class="meta">Màu chủ đạo của hồ sơ<input type="color" name="accent" value="${/^#[0-9a-f]{6}$/i.test(p.accent || "") ? p.accent : "#d4b483"}"></label>
       <button class="primary">Lưu hồ sơ</button></form>
     ${p.id ? `<p><button class="x" data-act="delperson" data-id="${p.id}">Xóa người này</button></p>` : ""}`);
 }
@@ -702,21 +729,21 @@ async function personPage(slug) {
 /* ---------- Hồ sơ ---------- */
 const storyForm = (s = {}) => `<form class="cm" data-form="story" ${s.id ? `data-id="${s.id}"` : ""}>
   <input name="t" placeholder="Tên câu chuyện" required value="${esc(s.title)}">
-  <textarea name="b" rows="6" placeholder="Nội dung câu chuyện">${esc(s.body)}</textarea>
+  <textarea name="b" rows="6" placeholder="Nội dung (hỗ trợ **đậm**, *nghiêng*, > trích dẫn, - danh sách)">${esc(s.body)}</textarea>
   <label class="meta">Thêm ảnh (chọn được nhiều ảnh cùng lúc)<input type="file" name="files" accept="image/*" multiple></label>
   <button class="primary">${s.id ? "Lưu thay đổi" : "Đăng câu chuyện"}</button></form>`;
 
-async function profile(slug) {
+async function profile(slug, sid) {
   const { data: p } = await db.from("people").select("*").eq("slug", slug).maybeSingle();
   if (!p) { music.setTrack(null); return show(`<p>Không tìm thấy hồ sơ. <a href="#/">Quay lại danh sách "bạn bè"</a></p>`); }
   cur = p;
   music.setTrack(p.theme_song ? { path: p.theme_song, title: p.theme_title || `Nhạc của ${p.name}` } : null);
   const [jobs, events, rx, st, cm, pv] = await Promise.all([
     db.from("jobs").select("*").eq("person_id", p.id).order("start_year", { ascending: false }),
-    db.from("timeline_events").select("*").eq("person_id", p.id).order("event_date"),
+    db.from("timeline_events").select("*").eq("person_id", p.id).is("deleted_at", null).order("event_date"),
     db.from("reaction_counts").select("emoji,count").eq("person_id", p.id),
-    db.from("stories").select("*, story_images(id,url,caption)").eq("person_id", p.id).order("created_at"),
-    db.from("comments").select("id,user_id,author_name,body,created_at").eq("person_id", p.id).order("created_at", { ascending: false }),
+    db.from("stories").select("*, story_images(id,url,caption)").eq("person_id", p.id).is("deleted_at", null).is("story_images.deleted_at", null).order("created_at"),
+    db.from("comments").select("id,user_id,author_name,body,created_at").eq("person_id", p.id).is("deleted_at", null).order("created_at", { ascending: false }),
     admin ? db.from("people_private").select("address").eq("person_id", p.id).maybeSingle() : { data: null }
   ]);
   await sign([p.photo_url, ...(st.data || []).flatMap(s => (s.story_images || []).map(i => i.url))]);
@@ -725,21 +752,22 @@ async function profile(slug) {
   const evList = list => list.length ? `<ol class="tl">${list.map(e => `<li><strong>${fdate(e.event_date)}</strong> · ${esc(e.title)}${admin ? ` <button class="x" data-act="editev" data-id="${e.id}" data-d="${esc(e.event_date)}" data-t="${esc(e.title)}" data-x="${esc(e.description || "")}">Sửa</button> <button class="x" data-act="delev" data-id="${e.id}">Xóa</button>` : ""}${e.description ? `<br><span class="meta pre">${esc(e.description)}</span>` : ""}</li>`).join("")}</ol>` : "";
   const evForm = sid => admin ? `<details class="adm"><summary>+ Thêm mốc thời gian</summary><form class="cm" data-form="ev" data-story="${sid || ""}"><input type="date" name="d" required><input name="t" placeholder="Tiêu đề mốc" required><textarea name="x" rows="2" placeholder="Mô tả (không bắt buộc)"></textarea><button class="primary">Lưu mốc thời gian</button></form></details>` : "";
   const gallery = imgs => imgs.length ? `<div class="gal">${imgs.map(i => `<figure><button type="button" class="zoom" data-zoom aria-label="Phóng to ảnh"><img src="${safeImg(i.url)}" alt="${esc(i.caption)}" loading="lazy" draggable="false"></button>${i.caption ? `<figcaption class="meta">${esc(i.caption)}</figcaption>` : ""}${admin ? `<button class="x" data-act="capimg" data-id="${i.id}" data-cap="${esc(i.caption || "")}">Chú thích</button> <button class="x" data-act="delimg" data-id="${i.id}" data-url="${esc(i.url)}">Xóa ảnh</button>` : ""}</figure>`).join("")}</div>` : "";
-  const story = s => `<section><h2>${esc(s.title)}</h2><p class="pre">${esc(s.body)}</p>${gallery(s.story_images || [])}${evList(evs.filter(e => e.story_id === s.id))}${evForm(s.id)}
+  const story = s => `<section id="st-${s.id}"><h2>${esc(s.title)} <button class="x" data-act="copylink" data-id="${s.id}" aria-label="Sao chép liên kết">🔗</button></h2><div class="md">${md(s.body)}</div>${gallery(s.story_images || [])}${evList(evs.filter(e => e.story_id === s.id))}${evForm(s.id)}
     ${admin ? `<details class="adm"><summary>Sửa câu chuyện và thêm ảnh</summary>${storyForm(s)}<p><button class="x" data-act="delst" data-id="${s.id}">Xóa câu chuyện này</button></p></details>` : ""}</section>`;
-  const comments = `<div>${cm.data?.length ? cm.data.map(c => `<div class="comment"><strong>${esc(c.author_name)}</strong> <span class="meta">${new Date(c.created_at).toLocaleDateString("vi-VN")}</span>${admin || c.user_id === session.user.id ? ` <button class="x" data-act="delcm" data-id="${c.id}">Xóa</button>` : ""}<br><span class="pre">${esc(c.body)}</span></div>`).join("") : `<p class="msg">Chưa có bình luận. Hãy là người đầu tiên.</p>`}</div>
+  const comments = `<div>${cm.data?.length ? cm.data.map(c => `<div class="comment"><strong>${esc(c.author_name)}</strong> <span class="meta">${new Date(c.created_at).toLocaleDateString("vi-VN")}</span>${admin || c.user_id === session.user.id ? ` <button class="x" data-act="editcm" data-id="${c.id}" data-b="${esc(c.body)}">Sửa</button> <button class="x" data-act="delcm" data-id="${c.id}">Xóa</button>` : ""}<br><span class="pre">${esc(c.body)}</span></div>`).join("") : `<p class="msg">Chưa có bình luận. Hãy là người đầu tiên.</p>`}</div>
      <form class="cm" data-form="comment"><textarea name="b" rows="3" placeholder="Viết bình luận" maxlength="1000" required></textarea><button class="primary">Gửi bình luận</button></form>`;
 
+  const acc = /^#[0-9a-f]{6}$/i.test(p.accent || "") ? ` style="--link:${p.accent};--glow:${p.accent}29"` : "";
   document.title = p.name + " – NYCkipedia";
   await show(`
     <p><a href="#/">← Tất cả "bạn bè"</a>${admin ? ` · <a href="#/edit/${encodeURIComponent(p.slug)}">Sửa hồ sơ</a>` : ""}</p>
     <h1>${esc(p.name)}</h1>
-    <div class="layout">
+    <div class="layout"${acc}>
       <aside class="infobox">
         ${safeImg(p.photo_url) ? `<button type="button" class="zoom" data-zoom aria-label="Phóng to ảnh"><img src="${safeImg(p.photo_url)}" alt="${esc(p.name)}" draggable="false"></button>` : ""}
         <dl>
           <dt>Biệt danh</dt><dd>${esc(p.nickname || "–")}</dd>
-          <dt>Cung</dt><dd>${zvi(p.zodiac)}</dd>
+          <dt>Cung</dt><dd>${zvi(p.zodiac)}${cg(p.birth_date) ? " · " + cg(p.birth_date) : ""}</dd>
           <dt>Ngày sinh</dt><dd>${fdate(p.birth_date)}</dd>
           <dt>Công việc gần nhất</dt><dd>${jobs.data?.[0] ? esc(jobs.data[0].title) : "–"}</dd>
           <dt>Trạng thái</dt><dd><span class="tag ${former ? "former" : ""}">${former ? "Bạn cũ" : "Bạn bè"}</span></dd>
@@ -763,11 +791,35 @@ async function profile(slug) {
       </article>
     </div>`);
 
+  if (sid) document.getElementById("st-" + sid)?.scrollIntoView();
   $app.querySelectorAll(".reactions button").forEach(btn => btn.addEventListener("click", async () => {
     const b = btn.querySelector("b"); b.textContent = Number(b.textContent) + 1;
     const { error } = await db.rpc("add_reaction", { p_person: p.id, p_emoji: btn.dataset.e });
     if (error) b.textContent = Number(b.textContent) - 1;
   }));
+}
+
+/* ---------- Thống kê và dòng thời gian chung ---------- */
+async function statsPage() {
+  const [pp, st, rx] = await Promise.all([db.from("people").select("id,name,slug,zodiac"), db.from("stories").select("person_id").is("deleted_at", null), db.from("reaction_counts").select("person_id,count")]);
+  const P = pp.data || [], byId = Object.fromEntries(P.map(p => [p.id, p]));
+  const bar = rows => { const m = Math.max(1, ...rows.map(r => r[1])); return rows.length ? rows.map(r => `<div style="display:grid;grid-template-columns:130px 1fr 40px;gap:10px;align-items:center;margin:6px 0"><span>${r[0]}</span><i style="display:block;height:10px;border-radius:9px;background:var(--link);width:${r[1] / m * 100}%"></i><b class="meta">${r[1]}</b></div>`).join("") : '<p class="msg">Chưa có dữ liệu.</p>'; };
+  const z = {}, sc = {}, rc = {};
+  P.forEach(p => { if (p.zodiac) z[p.zodiac] = (z[p.zodiac] || 0) + 1; });
+  (st.data || []).forEach(s => sc[s.person_id] = (sc[s.person_id] || 0) + 1);
+  (rx.data || []).forEach(r => rc[r.person_id] = (rc[r.person_id] || 0) + Number(r.count));
+  const top = o => Object.entries(o).filter(([k]) => byId[k]).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => [`<a href="#/p/${encodeURIComponent(byId[k].slug)}">${esc(byId[k].name)}</a>`, v]);
+  await show(`<p><a href="#/">← Quay lại</a></p><h1>Thống kê</h1><h2>Cung hoàng đạo</h2>${bar(Object.entries(z).sort((a, b) => b[1] - a[1]).map(([k, v]) => [ZVI[k], v]))}<h2>Nhiều câu chuyện nhất</h2>${bar(top(sc))}<h2>Được thả cảm xúc nhiều nhất</h2>${bar(top(rc))}`);
+}
+async function timelinePage() {
+  const d = (await db.from("timeline_events").select("event_date,title,people(name,slug)").is("deleted_at", null).order("event_date", { ascending: false })).data || [];
+  const ys = [...new Set(d.map(e => e.event_date.slice(0, 4)))];
+  await show(`<p><a href="#/">← Quay lại</a></p><h1>Dòng thời gian chung</h1><div class="filters"><select id="yy" aria-label="Năm"><option value="">Mọi năm</option>${ys.map(y => `<option>${y}</option>`).join("")}</select></div><ol class="tl" id="gt2"></ol>`);
+  const draw = () => {
+    const y = $("#yy").value, ol = $("#gt2"); ol.classList.remove("draw");
+    ol.innerHTML = d.filter(e => !y || e.event_date.startsWith(y)).map(e => `<li><strong>${fdate(e.event_date)}</strong> · ${esc(e.title)} <span class="meta">— <a href="#/p/${encodeURIComponent(e.people?.slug || "")}">${esc(e.people?.name || "")}</a></span></li>`).join("") || '<li class="msg">Không có mốc nào.</li>';
+  };
+  $("#yy").addEventListener("input", draw); draw();
 }
 
 /* ---------- Gửi form ---------- */
@@ -790,7 +842,7 @@ const forms = {
   async person(f) {
     const v = Object.fromEntries(new FormData(f)), file = f.elements.photo.files[0], song = f.elements.song.files[0];
     if (song && song.size > MAX_SONG) throw new Error("File nhạc lớn hơn 15 MB. Hãy chọn file nhỏ hơn.");
-    const row = { name: v.name.trim(), nickname: v.nickname || null, zodiac: v.zodiac || zodiacOf(v.birth), birth_date: v.birth || null, status: v.status, intro: v.intro || null, reason_friends: v.rf || null, reason_ended: v.status === "former" ? (v.re || null) : null };
+    const row = { name: v.name.trim(), nickname: v.nickname || null, zodiac: v.zodiac || zodiacOf(v.birth), birth_date: v.birth || null, status: v.status, accent: v.accent || null, intro: v.intro || null, reason_friends: v.rf || null, reason_ended: v.status === "former" ? (v.re || null) : null };
     let id = f.dataset.id, slug = f.dataset.slug;
     if (id) await ok(db.from("people").update(row).eq("id", id));
     else { slug = slugify(v.slug?.trim() || "") || slugify(v.name) || "p-" + Date.now().toString(36); id = (await ok(db.from("people").insert({ ...row, slug }).select().single())).id; }
@@ -869,6 +921,30 @@ document.addEventListener("click", async ev => {
       if (d.length) location.hash = "#/p/" + encodeURIComponent(d[Math.floor(Math.random() * d.length)].slug);
       return;
     }
+    const SOFT = { delev: "timeline_events", delcm: "comments", delimg: "story_images", delst: "stories" };
+    if (SOFT[a]) {
+      await ok(db.from(SOFT[a]).update({ deleted_at: new Date().toISOString() }).eq("id", id));
+      await profile(cur.slug);
+      return toast("Đã xóa.", async () => { await ok(db.from(SOFT[a]).update({ deleted_at: null }).eq("id", id)); profile(cur.slug); });
+    }
+    if (a === "editcm") {
+      const t = prompt("Sửa bình luận:", b.dataset.b || ""); if (t === null || !t.trim()) return;
+      await ok(db.from("comments").update({ body: t.trim().slice(0, 1000) }).eq("id", id));
+      return profile(cur.slug);
+    }
+    if (a === "copylink") {
+      const url = location.origin + location.pathname + "#/p/" + encodeURIComponent(cur.slug) + "/" + id;
+      try { await navigator.clipboard.writeText(url); toast("Đã sao chép liên kết."); } catch { prompt("Sao chép liên kết:", url); }
+      return;
+    }
+    if (a === "backup") {
+      const out = {};
+      for (const t of ["people", "people_private", "jobs", "timeline_events", "stories", "story_images", "comments", "reaction_counts", "profiles", "site_settings"]) out[t] = await ok(db.from(t).select("*"));
+      const u = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: "application/json" })), l = document.createElement("a");
+      l.href = u; l.download = "nyckipedia-" + new Date().toISOString().slice(0, 10) + ".json"; l.click();
+      setTimeout(() => URL.revokeObjectURL(u), 5000);
+      return;
+    }
     if (a === "capimg") {
       const c = prompt("Chú thích ảnh (để trống để xóa):", b.dataset.cap || ""); if (c === null) return;
       await ok(db.from("story_images").update({ caption: c.trim().slice(0, 200) || null }).eq("id", id));
@@ -942,7 +1018,9 @@ async function doRoute() {
     if (h === "#/new") return await personPage();
     if (h === "#/nhac") return await musicPage();
     if ((m = h.match(/^#\/edit\/(.+)$/))) return await personPage(decodeURIComponent(m[1]));
-    if ((m = h.match(/^#\/p\/(.+)$/))) return await profile(decodeURIComponent(m[1]));
+    if (h === "#/thong-ke") return await statsPage();
+    if (h === "#/dong-thoi-gian") return await timelinePage();
+    if ((m = h.match(/^#\/p\/([^/]+)(?:\/([0-9a-f-]{36}))?$/))) return await profile(decodeURIComponent(m[1]), m[2]);
     await home();
   } finally {
     leaveAt = 0; $app.classList.remove("leave");
