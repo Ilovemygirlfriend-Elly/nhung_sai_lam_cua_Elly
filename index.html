@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Friendpedia</title>
+<title>Bạn bè Wiki</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,700&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f5f7fa;--card:#fff;--ink:#1b2430;--mute:#5b6676;--line:#d5dce6;--link:#2a55d6;--box:#e9eff7;--on-link:#fff}
-@media (prefers-color-scheme:dark){:root{--bg:#12161d;--card:#1a2029;--ink:#e6ebf2;--mute:#9aa6b8;--line:#2d3644;--link:#86a5ff;--box:#222b38;--on-link:#12161d}}
+:root{--bg:#f5f7fa;--card:#fff;--ink:#1b2430;--mute:#5b6676;--line:#d5dce6;--link:#2a55d6;--box:#e9eff7;--on-link:#fff;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#12161d;--card:#1a2029;--ink:#e6ebf2;--mute:#9aa6b8;--line:#2d3644;--link:#86a5ff;--box:#222b38;--on-link:#12161d;--bad:#ff8a80}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Public Sans",system-ui,sans-serif}
 a{color:var(--link)}
@@ -17,11 +17,14 @@ h1{font-size:2.2rem;margin:.2em 0}
 h2{font-size:1.4rem;border-bottom:1px solid var(--line);padding-bottom:.2em;margin-top:1.6em}
 header{border-bottom:1px solid var(--line);background:var(--card)}
 .wrap{max-width:960px;margin:0 auto;padding:16px 20px}
-header .wrap{display:flex;gap:16px;align-items:center;justify-content:space-between}
+header .wrap{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.nav{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:.9rem}
 .logo{font:700 1.5rem Newsreader,serif;text-decoration:none;color:var(--ink)}
 input,select,textarea,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
 button{cursor:pointer}
 button.primary{background:var(--link);color:var(--on-link);border-color:var(--link)}
+button:disabled{opacity:.6;cursor:wait}
+.x{font-size:.8rem;padding:2px 8px;color:var(--bad);border-color:var(--bad)}
 :focus-visible{outline:2px solid var(--link);outline-offset:2px}
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 20px}
 .filters input{flex:1;min-width:180px}
@@ -30,113 +33,207 @@ button.primary{background:var(--link);color:var(--on-link);border-color:var(--li
 .list a:hover{border-color:var(--link)}
 .avatar{width:48px;height:48px;border-radius:50%;object-fit:cover;background:var(--box);flex:none;display:grid;place-items:center;font:700 1.2rem Newsreader,serif}
 .meta{color:var(--mute);font-size:.9rem}
+.pre{white-space:pre-line}
 .layout{display:grid;grid-template-columns:1fr 280px;gap:28px;align-items:start}
 .infobox{order:2;background:var(--box);border:1px solid var(--line);border-radius:6px;padding:14px}
 .infobox img{width:100%;border-radius:4px;margin-bottom:8px}
 .infobox dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:.92rem}
 .infobox dt{font-weight:600}.infobox dd{margin:0}
 .tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:.8rem;border:1px solid var(--line)}
-.tag.former{color:#b3261e;border-color:currentColor}
-ol.tl{list-style:none;padding:0;margin:0;border-left:2px solid var(--line)}
+.tag.former{color:var(--bad);border-color:currentColor}
+ol.tl{list-style:none;padding:0;margin:0 0 8px;border-left:2px solid var(--line)}
 ol.tl li{padding:0 0 14px 16px;position:relative}
 ol.tl li::before{content:"";position:absolute;left:-6px;top:8px;width:10px;height:10px;border-radius:50%;background:var(--link)}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin:12px 0}
+.gal figure{margin:0}
+.gal img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;display:block}
+.adm{margin:10px 0;padding:8px 12px;border:1px dashed var(--line);border-radius:6px}
+.adm summary{cursor:pointer;color:var(--link)}
 .reactions{display:flex;flex-wrap:wrap;gap:8px}
 .reactions button{font-size:1.1rem;padding:6px 12px}
-.reactions button:active{transform:scale(.94)}
 .reactions b{font:600 .9rem "Public Sans";margin-left:6px;color:var(--mute)}
 .comment{padding:10px 0;border-bottom:1px solid var(--line)}
-form.cm{display:grid;gap:8px;margin-top:14px}
+form.cm{display:grid;gap:8px;margin-top:12px;max-width:560px}
 .msg{color:var(--mute);font-size:.9rem}
 @media (max-width:760px){.layout{grid-template-columns:1fr}.infobox{order:0}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<header><div class="wrap"><a class="logo" href="#/">Friendpedia</a><span class="meta">The friends encyclopedia</span></div></header>
-<main class="wrap" id="app" aria-live="polite">Loading…</main>
+<header><div class="wrap"><a class="logo" href="#/">Bạn bè Wiki</a><nav class="nav" id="nav"></nav></div></header>
+<main class="wrap" id="app" aria-live="polite">Đang tải…</main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
 <script>
-// 1. Paste your Supabase project values here (Project Settings → API). The anon key is safe to expose.
 const SUPABASE_URL = "https://fkcpnixtzlqwjkcbdovt.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_ADisAksgS7RAw2ZCdiAXIg_bmBVz48q";
-
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
 const ZODIAC = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"];
+const ZVI = {Aries:"Bạch Dương",Taurus:"Kim Ngưu",Gemini:"Song Tử",Cancer:"Cự Giải",Leo:"Sư Tử",Virgo:"Xử Nữ",Libra:"Thiên Bình",Scorpio:"Bọ Cạp",Sagittarius:"Nhân Mã",Capricorn:"Ma Kết",Aquarius:"Bảo Bình",Pisces:"Song Ngư"};
+const zvi = z => ZVI[z] || "–";
 const EMOJI = ["❤️","😂","😮","😢","🔥","👏"];
-const $app = document.getElementById("app");
+const $ = s => document.querySelector(s);
+const $app = $("#app");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const safeImg = u => /^https:\/\//.test(u || "") ? esc(u) : "";
-const avatar = p => safeImg(p.photo_url)
-  ? `<img class="avatar" src="${safeImg(p.photo_url)}" alt="">`
-  : `<span class="avatar" aria-hidden="true">${esc(p.name[0])}</span>`;
+const slugify = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const ok = async q => { const { data, error } = await q; if (error) throw error; return data; };
+const avatar = p => safeImg(p.photo_url) ? `<img class="avatar" src="${safeImg(p.photo_url)}" alt="">` : `<span class="avatar" aria-hidden="true">${esc(p.name[0])}</span>`;
 
+let session = null, admin = false, cur = null, lastUid = null;
+const meta = () => session?.user?.user_metadata || {};
+const myName = () => meta().display_name || session?.user?.email?.split("@")[0] || "";
+
+async function refreshAuth() {
+  session = (await db.auth.getSession()).data.session;
+  lastUid = session?.user?.id || null;
+  admin = false;
+  if (session) admin = !!(await db.from("admins").select("user_id").eq("user_id", session.user.id).maybeSingle()).data;
+  $("#nav").innerHTML = session
+    ? `<span class="meta">Xin chào, ${esc(myName())}</span>${admin ? '<a href="#/new">+ Thêm bạn</a>' : ""}<a href="#/doi-mat-khau">Đổi mật khẩu</a><button data-act="logout">Đăng xuất</button>`
+    : `<a href="#/login">Đăng nhập</a>`;
+}
+
+async function upload(file, pid) {
+  const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const path = `${pid}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await db.storage.from("photos").upload(path, file, { contentType: file.type });
+  if (error) throw error;
+  return db.storage.from("photos").getPublicUrl(path).data.publicUrl;
+}
+async function addImages(storyId, files) {
+  for (const f of files) await ok(db.from("story_images").insert({ story_id: storyId, url: await upload(f, cur.id) }));
+}
+
+/* ---------- Trang chủ ---------- */
 async function home() {
   const { data, error } = await db.from("people").select("slug,name,nickname,zodiac,status,photo_url").order("name");
-  if (error) return $app.innerHTML = `<p>Couldn’t load profiles. Check your Supabase URL and key.</p>`;
+  if (error) return $app.innerHTML = `<p>Không tải được hồ sơ. Hãy kiểm tra lại địa chỉ và khóa Supabase.</p>`;
   $app.innerHTML = `
-    <h1>All friends</h1>
+    <h1>Tất cả bạn bè</h1>
     <div class="filters">
-      <input id="q" type="search" placeholder="Search name or nickname" aria-label="Search">
-      <select id="z" aria-label="Zodiac"><option value="">Any zodiac</option>${ZODIAC.map(z => `<option>${z}</option>`).join("")}</select>
-      <select id="s" aria-label="Status"><option value="">Active and former</option><option value="active">Active</option><option value="former">Former</option></select>
-    </div>
-    <ul class="list" id="list"></ul>`;
+      <input id="q" type="search" placeholder="Tìm theo tên hoặc biệt danh" aria-label="Tìm kiếm">
+      <select id="z" aria-label="Cung hoàng đạo"><option value="">Mọi cung hoàng đạo</option>${ZODIAC.map(z => `<option value="${z}">${ZVI[z]}</option>`).join("")}</select>
+      <select id="s" aria-label="Trạng thái"><option value="">Hiện tại và đã từng</option><option value="active">Đang là bạn</option><option value="former">Đã hết là bạn</option></select>
+    </div><ul class="list" id="list"></ul>`;
   const draw = () => {
-    const q = $app.querySelector("#q").value.toLowerCase(), z = $app.querySelector("#z").value, s = $app.querySelector("#s").value;
+    const q = $("#q").value.toLowerCase(), z = $("#z").value, s = $("#s").value;
     const rows = data.filter(p => (!q || (p.name + " " + (p.nickname || "")).toLowerCase().includes(q)) && (!z || p.zodiac === z) && (!s || p.status === s));
-    $app.querySelector("#list").innerHTML = rows.length ? rows.map(p => `
+    $("#list").innerHTML = rows.length ? rows.map(p => `
       <li><a href="#/p/${encodeURIComponent(p.slug)}">${avatar(p)}<span><strong>${esc(p.name)}</strong>${p.nickname ? ` “${esc(p.nickname)}”` : ""}<br>
-      <span class="meta">${esc(p.zodiac || "Sign unknown")} · ${p.status === "former" ? "Former friend" : "Friend"}</span></span></a></li>`).join("")
-      : `<li class="msg">No friends match. Try clearing a filter.</li>`;
+      <span class="meta">${p.zodiac ? zvi(p.zodiac) : "Chưa rõ cung"} · ${p.status === "former" ? "Bạn cũ" : "Bạn bè"}</span></span></a></li>`).join("")
+      : `<li class="msg">Chưa có ai phù hợp.${admin ? " Bấm “+ Thêm bạn” ở trên để tạo hồ sơ." : ""}</li>`;
   };
   $app.querySelectorAll("input,select").forEach(el => el.addEventListener("input", draw));
   draw();
 }
 
+/* ---------- Đăng nhập và đổi mật khẩu ---------- */
+function loginPage() {
+  $app.innerHTML = `<h1>Đăng nhập</h1>
+    <form class="cm" data-form="login"><input type="email" name="e" placeholder="Email" required autocomplete="username">
+    <input type="password" name="p" placeholder="Mật khẩu" required autocomplete="current-password">
+    <button class="primary">Đăng nhập</button><span class="msg" id="fm">Tài khoản do quản trị viên cấp cho bạn.</span></form>`;
+}
+function pwPage() {
+  if (!session) { location.hash = "#/login"; return; }
+  const first = !meta().pw_changed;
+  $app.innerHTML = `<h1>${first ? "Thiết lập tài khoản" : "Đổi mật khẩu"}</h1>
+    <p class="msg">${first ? "Đây là lần đăng nhập đầu tiên. Hãy đặt mật khẩu mới cho riêng bạn." : "Nhập mật khẩu mới."}</p>
+    <form class="cm" data-form="pw"><input name="n" placeholder="Tên hiển thị khi bình luận" maxlength="40" required value="${esc(meta().display_name || "")}">
+    <input type="password" name="p" placeholder="Mật khẩu mới (ít nhất 8 ký tự)" minlength="8" required autocomplete="new-password">
+    <input type="password" name="p2" placeholder="Nhập lại mật khẩu mới" minlength="8" required autocomplete="new-password">
+    <button class="primary">Lưu mật khẩu</button><span class="msg" id="fm"></span></form>`;
+}
+
+/* ---------- Thêm / sửa người ---------- */
+async function personPage(slug) {
+  if (!admin) return $app.innerHTML = "<p>Chỉ quản trị viên mới dùng được trang này.</p>";
+  let p = { status: "active" }, addr = "";
+  if (slug) {
+    p = (await db.from("people").select("*").eq("slug", slug).maybeSingle()).data;
+    if (!p) return $app.innerHTML = "<p>Không tìm thấy hồ sơ.</p>";
+    addr = (await db.from("people_private").select("address").eq("person_id", p.id).maybeSingle()).data?.address || "";
+  }
+  $app.innerHTML = `<p><a href="#/${p.id ? "p/" + encodeURIComponent(p.slug) : ""}">← Quay lại</a></p>
+    <h1>${p.id ? "Sửa hồ sơ" : "Thêm bạn mới"}</h1>
+    <form class="cm" data-form="person" ${p.id ? `data-id="${p.id}" data-slug="${esc(p.slug)}"` : ""}>
+      <input name="name" placeholder="Họ và tên" required value="${esc(p.name)}">
+      ${p.id ? "" : '<input name="slug" placeholder="Đường dẫn (để trống sẽ tự tạo từ tên)">'}
+      <input name="nickname" placeholder="Biệt danh" value="${esc(p.nickname)}">
+      <select name="zodiac"><option value="">Cung hoàng đạo</option>${ZODIAC.map(z => `<option value="${z}" ${p.zodiac === z ? "selected" : ""}>${ZVI[z]}</option>`).join("")}</select>
+      <label class="meta">Ngày sinh<input type="date" name="birth" value="${esc(p.birth_date)}"></label>
+      <select name="status"><option value="active" ${p.status === "active" ? "selected" : ""}>Đang là bạn</option><option value="former" ${p.status === "former" ? "selected" : ""}>Đã hết là bạn</option></select>
+      <textarea name="intro" rows="4" placeholder="Giới thiệu về người này">${esc(p.intro)}</textarea>
+      <textarea name="rf" rows="3" placeholder="Lý do làm bạn">${esc(p.reason_friends)}</textarea>
+      <textarea name="re" rows="3" placeholder="Lý do không còn là bạn (nếu đã hết là bạn)">${esc(p.reason_ended)}</textarea>
+      <input name="addr" placeholder="Địa chỉ nhà (chỉ quản trị viên thấy)" value="${esc(addr)}">
+      <label class="meta">Ảnh đại diện<input type="file" name="photo" accept="image/*"></label>
+      <button class="primary">Lưu hồ sơ</button></form>
+    ${p.id ? `<p><button class="x" data-act="delperson" data-id="${p.id}">Xóa người này</button></p>` : ""}`;
+}
+
+/* ---------- Hồ sơ ---------- */
+const storyForm = (s = {}) => `<form class="cm" data-form="story" ${s.id ? `data-id="${s.id}"` : ""}>
+  <input name="t" placeholder="Tên câu chuyện" required value="${esc(s.title)}">
+  <textarea name="b" rows="6" placeholder="Nội dung câu chuyện">${esc(s.body)}</textarea>
+  <label class="meta">Thêm ảnh (chọn được nhiều ảnh cùng lúc)<input type="file" name="files" accept="image/*" multiple></label>
+  <button class="primary">${s.id ? "Lưu thay đổi" : "Đăng câu chuyện"}</button></form>`;
+
 async function profile(slug) {
   const { data: p } = await db.from("people").select("*").eq("slug", slug).maybeSingle();
-  if (!p) return $app.innerHTML = `<p>Profile not found. <a href="#/">Back to all friends</a></p>`;
-  const [jobs, events, rx, cm] = await Promise.all([
+  if (!p) return $app.innerHTML = `<p>Không tìm thấy hồ sơ. <a href="#/">Quay lại danh sách bạn bè</a></p>`;
+  cur = p;
+  const [jobs, events, rx, st, cm, pv] = await Promise.all([
     db.from("jobs").select("*").eq("person_id", p.id).order("start_year", { ascending: false }),
     db.from("timeline_events").select("*").eq("person_id", p.id).order("event_date"),
     db.from("reaction_counts").select("emoji,count").eq("person_id", p.id),
-    db.from("comments").select("author_name,body,created_at").eq("person_id", p.id).eq("approved", true).order("created_at", { ascending: false })
+    db.from("stories").select("*, story_images(id,url)").eq("person_id", p.id).order("created_at"),
+    session ? db.from("comments").select("id,user_id,author_name,body,created_at").eq("person_id", p.id).order("created_at", { ascending: false }) : { data: [] },
+    admin ? db.from("people_private").select("address").eq("person_id", p.id).maybeSingle() : { data: null }
   ]);
-  const counts = Object.fromEntries((rx.data || []).map(r => [r.emoji, Number(r.count)]));
+  const evs = events.data || [], counts = Object.fromEntries((rx.data || []).map(r => [r.emoji, Number(r.count)]));
   const former = p.status === "former";
-  document.title = p.name + " – Friendpedia";
+  const evList = list => list.length ? `<ol class="tl">${list.map(e => `<li><strong>${esc(e.event_date)}</strong> · ${esc(e.title)}${admin ? ` <button class="x" data-act="delev" data-id="${e.id}">Xóa</button>` : ""}${e.description ? `<br><span class="meta pre">${esc(e.description)}</span>` : ""}</li>`).join("")}</ol>` : "";
+  const evForm = sid => admin ? `<details class="adm"><summary>+ Thêm mốc thời gian</summary><form class="cm" data-form="ev" data-story="${sid || ""}"><input type="date" name="d" required><input name="t" placeholder="Tiêu đề mốc" required><textarea name="x" rows="2" placeholder="Mô tả (không bắt buộc)"></textarea><button class="primary">Lưu mốc thời gian</button></form></details>` : "";
+  const gallery = imgs => imgs.length ? `<div class="gal">${imgs.map(i => `<figure><a href="${safeImg(i.url)}" target="_blank" rel="noopener"><img src="${safeImg(i.url)}" alt="" loading="lazy"></a>${admin ? `<button class="x" data-act="delimg" data-id="${i.id}" data-url="${safeImg(i.url)}">Xóa ảnh</button>` : ""}</figure>`).join("")}</div>` : "";
+  const story = s => `<section><h2>${esc(s.title)}</h2><p class="pre">${esc(s.body)}</p>${gallery(s.story_images || [])}${evList(evs.filter(e => e.story_id === s.id))}${evForm(s.id)}
+    ${admin ? `<details class="adm"><summary>Sửa câu chuyện và thêm ảnh</summary>${storyForm(s)}<p><button class="x" data-act="delst" data-id="${s.id}">Xóa câu chuyện này</button></p></details>` : ""}</section>`;
+  const comments = session
+    ? `<div>${cm.data?.length ? cm.data.map(c => `<div class="comment"><strong>${esc(c.author_name)}</strong> <span class="meta">${new Date(c.created_at).toLocaleDateString("vi-VN")}</span>${admin || c.user_id === session.user.id ? ` <button class="x" data-act="delcm" data-id="${c.id}">Xóa</button>` : ""}<br><span class="pre">${esc(c.body)}</span></div>`).join("") : `<p class="msg">Chưa có bình luận. Hãy là người đầu tiên.</p>`}</div>
+       <form class="cm" data-form="comment"><textarea name="b" rows="3" placeholder="Viết bình luận" maxlength="1000" required></textarea><button class="primary">Gửi bình luận</button></form>`
+    : `<p class="msg">Bạn cần <a href="#/login">đăng nhập</a> bằng tài khoản được cấp để xem và viết bình luận.</p>`;
+
+  document.title = p.name + " – Bạn bè Wiki";
   $app.innerHTML = `
-    <p><a href="#/">← All friends</a></p>
+    <p><a href="#/">← Tất cả bạn bè</a>${admin ? ` · <a href="#/edit/${encodeURIComponent(p.slug)}">Sửa hồ sơ</a>` : ""}</p>
     <h1>${esc(p.name)}</h1>
     <div class="layout">
       <aside class="infobox">
         ${safeImg(p.photo_url) ? `<img src="${safeImg(p.photo_url)}" alt="${esc(p.name)}">` : ""}
         <dl>
-          <dt>Nickname</dt><dd>${esc(p.nickname || "–")}</dd>
-          <dt>Zodiac</dt><dd>${esc(p.zodiac || "–")}</dd>
-          <dt>Born</dt><dd>${esc(p.birth_date || "–")}</dd>
-          <dt>Latest job</dt><dd>${jobs.data?.[0] ? esc(jobs.data[0].title) : "–"}</dd>
-          <dt>Status</dt><dd><span class="tag ${former ? "former" : ""}">${former ? "Former friend" : "Friend"}</span></dd>
+          <dt>Biệt danh</dt><dd>${esc(p.nickname || "–")}</dd>
+          <dt>Cung</dt><dd>${zvi(p.zodiac)}</dd>
+          <dt>Ngày sinh</dt><dd>${esc(p.birth_date || "–")}</dd>
+          <dt>Công việc gần nhất</dt><dd>${jobs.data?.[0] ? esc(jobs.data[0].title) : "–"}</dd>
+          <dt>Trạng thái</dt><dd><span class="tag ${former ? "former" : ""}">${former ? "Bạn cũ" : "Bạn bè"}</span></dd>
+          ${admin ? `<dt>Địa chỉ</dt><dd>${esc(pv.data?.address || "–")}</dd>` : ""}
         </dl>
       </aside>
       <article>
-        <h2>Why we became friends</h2><p>${esc(p.reason_friends || "Not written yet.")}</p>
-        ${former ? `<h2>Why we stopped being friends</h2><p>${esc(p.reason_ended || "Not written yet.")}</p>` : ""}
-        <h2>Jobs and career</h2>
-        ${jobs.data?.length ? `<ul>${jobs.data.map(j => `<li><strong>${esc(j.title)}</strong>${j.company ? `, ${esc(j.company)}` : ""} <span class="meta">(${esc(j.start_year || "?")}–${esc(j.end_year || "now")})</span></li>`).join("")}</ul>` : `<p class="msg">No jobs listed.</p>`}
-        <h2>Timeline</h2>
-        ${events.data?.length ? `<ol class="tl">${events.data.map(e => `<li><strong>${esc(e.event_date)}</strong> · ${esc(e.title)}${e.description ? `<br><span class="meta">${esc(e.description)}</span>` : ""}</li>`).join("")}</ol>` : `<p class="msg">No events yet.</p>`}
-        <h2>Reactions</h2>
-        <div class="reactions">${EMOJI.map(e => `<button data-e="${e}" aria-label="React ${e}">${e}<b>${counts[e] || 0}</b></button>`).join("")}</div>
-        <h2>Comments</h2>
-        <div id="comments">${cm.data?.length ? cm.data.map(c => `<div class="comment"><strong>${esc(c.author_name)}</strong> <span class="meta">${new Date(c.created_at).toLocaleDateString()}</span><br>${esc(c.body)}</div>`).join("") : `<p class="msg">No comments yet. Be the first.</p>`}</div>
-        <form class="cm" id="cf">
-          <input name="author" placeholder="Your name" maxlength="40" required>
-          <textarea name="body" placeholder="Write a comment" rows="3" maxlength="1000" required></textarea>
-          <button class="primary">Post comment</button>
-          <span class="msg" id="cmsg">Comments appear after approval.</span>
-        </form>
+        <h2>Giới thiệu</h2><p class="pre">${esc(p.intro || "Chưa có nội dung.")}</p>
+        ${(st.data || []).map(story).join("")}
+        ${admin ? `<details class="adm"><summary>+ Thêm câu chuyện mới</summary>${storyForm()}</details>` : ""}
+        <h2>Lý do chúng tôi làm bạn</h2><p class="pre">${esc(p.reason_friends || "Chưa có nội dung.")}</p>
+        ${former ? `<h2>Lý do không còn là bạn</h2><p class="pre">${esc(p.reason_ended || "Chưa có nội dung.")}</p>` : ""}
+        <h2>Công việc và sự nghiệp</h2>
+        ${jobs.data?.length ? `<ul>${jobs.data.map(j => `<li><strong>${esc(j.title)}</strong>${j.company ? `, ${esc(j.company)}` : ""} <span class="meta">(${esc(j.start_year || "?")}–${esc(j.end_year || "nay")})</span></li>`).join("")}</ul>` : `<p class="msg">Chưa có công việc nào.</p>`}
+        <h2>Dòng thời gian chung</h2>
+        ${evList(evs.filter(e => !e.story_id)) || `<p class="msg">Chưa có sự kiện nào.</p>`}${evForm("")}
+        <h2>Cảm xúc</h2>
+        <div class="reactions">${EMOJI.map(e => `<button data-e="${e}" aria-label="Thả cảm xúc ${e}">${e}<b>${counts[e] || 0}</b></button>`).join("")}</div>
+        <h2>Bình luận</h2>${comments}
       </article>
     </div>`;
 
@@ -145,22 +242,94 @@ async function profile(slug) {
     const { error } = await db.rpc("add_reaction", { p_person: p.id, p_emoji: btn.dataset.e });
     if (error) b.textContent = Number(b.textContent) - 1;
   }));
-
-  $app.querySelector("#cf").addEventListener("submit", async ev => {
-    ev.preventDefault();
-    const f = ev.target, msg = $app.querySelector("#cmsg");
-    const { error } = await db.from("comments").insert({ person_id: p.id, author_name: f.author.value.trim(), body: f.body.value.trim() });
-    msg.textContent = error ? "Couldn’t send your comment. Try again." : "Thanks! Your comment will show up after approval.";
-    if (!error) f.reset();
-  });
 }
 
-function route() {
-  const m = location.hash.match(/^#\/p\/(.+)$/);
-  document.title = "Friendpedia";
-  m ? profile(decodeURIComponent(m[1])) : home();
+/* ---------- Gửi form ---------- */
+const forms = {
+  async login(f) {
+    const { error } = await db.auth.signInWithPassword({ email: f.elements.e.value.trim(), password: f.elements.p.value });
+    if (error) return $("#fm").textContent = "Sai email hoặc mật khẩu.";
+    location.hash = "#/"; route();
+  },
+  async pw(f) {
+    const v = f.elements;
+    if (v.p.value !== v.p2.value) return $("#fm").textContent = "Hai mật khẩu chưa giống nhau.";
+    const { error } = await db.auth.updateUser({ password: v.p.value, data: { pw_changed: true, display_name: v.n.value.trim() } });
+    if (error) return $("#fm").textContent = "Không đổi được mật khẩu: " + error.message;
+    location.hash = "#/"; route();
+  },
+  async person(f) {
+    const v = Object.fromEntries(new FormData(f)), file = f.elements.photo.files[0];
+    const row = { name: v.name.trim(), nickname: v.nickname || null, zodiac: v.zodiac || null, birth_date: v.birth || null, status: v.status, intro: v.intro || null, reason_friends: v.rf || null, reason_ended: v.status === "former" ? (v.re || null) : null };
+    let id = f.dataset.id, slug = f.dataset.slug;
+    if (id) await ok(db.from("people").update(row).eq("id", id));
+    else { slug = v.slug?.trim() || slugify(v.name); id = (await ok(db.from("people").insert({ ...row, slug }).select().single())).id; }
+    if (file) await ok(db.from("people").update({ photo_url: await upload(file, id) }).eq("id", id));
+    await ok(db.from("people_private").upsert({ person_id: id, address: v.addr || null }));
+    location.hash = "#/p/" + encodeURIComponent(slug); route();
+  },
+  async story(f) {
+    const v = f.elements; let sid = f.dataset.id;
+    const row = { title: v.t.value.trim(), body: v.b.value.trim() };
+    if (sid) await ok(db.from("stories").update(row).eq("id", sid));
+    else sid = (await ok(db.from("stories").insert({ ...row, person_id: cur.id }).select().single())).id;
+    await addImages(sid, v.files.files);
+    profile(cur.slug);
+  },
+  async ev(f) {
+    const v = f.elements;
+    await ok(db.from("timeline_events").insert({ person_id: cur.id, story_id: f.dataset.story || null, event_date: v.d.value, title: v.t.value.trim(), description: v.x.value.trim() || null }));
+    profile(cur.slug);
+  },
+  async comment(f) {
+    await ok(db.from("comments").insert({ person_id: cur.id, user_id: session.user.id, author_name: myName().slice(0, 40) || "Thành viên", body: f.elements.b.value.trim() }));
+    profile(cur.slug);
+  }
+};
+document.addEventListener("submit", async ev => {
+  const f = ev.target, k = f.dataset.form;
+  if (!k) return;
+  ev.preventDefault();
+  const btn = f.querySelector("button.primary"), label = btn.textContent;
+  btn.disabled = true; btn.textContent = "Đang lưu…";
+  try { await forms[k](f); } catch (e) { alert("Có lỗi: " + e.message); }
+  finally { btn.disabled = false; btn.textContent = label; }
+});
+document.addEventListener("click", async ev => {
+  const b = ev.target.closest("[data-act]");
+  if (!b) return;
+  const a = b.dataset.act, id = b.dataset.id;
+  try {
+    if (a === "logout") { await db.auth.signOut(); location.hash = "#/"; return route(); }
+    if (!confirm("Bạn chắc chắn muốn xóa?")) return;
+    if (a === "delperson") { await ok(db.from("people").delete().eq("id", id)); location.hash = "#/"; return route(); }
+    if (a === "delst") await ok(db.from("stories").delete().eq("id", id));
+    if (a === "delev") await ok(db.from("timeline_events").delete().eq("id", id));
+    if (a === "delcm") await ok(db.from("comments").delete().eq("id", id));
+    if (a === "delimg") {
+      await ok(db.from("story_images").delete().eq("id", id));
+      const path = (b.dataset.url || "").split("/photos/")[1];
+      if (path) await db.storage.from("photos").remove([path]);
+    }
+    profile(cur.slug);
+  } catch (e) { alert("Có lỗi: " + e.message); }
+});
+
+/* ---------- Điều hướng ---------- */
+async function route() {
+  await refreshAuth();
+  const h = location.hash; let m;
+  document.title = "Bạn bè Wiki";
+  if (session && !admin && !meta().pw_changed && h !== "#/doi-mat-khau") { location.hash = "#/doi-mat-khau"; return; }
+  if (h === "#/login") return loginPage();
+  if (h === "#/doi-mat-khau") return pwPage();
+  if (h === "#/new") return personPage();
+  if ((m = h.match(/^#\/edit\/(.+)$/))) return personPage(decodeURIComponent(m[1]));
+  if ((m = h.match(/^#\/p\/(.+)$/))) return profile(decodeURIComponent(m[1]));
+  home();
 }
 addEventListener("hashchange", route);
+db.auth.onAuthStateChange((ev, s) => { if ((s?.user?.id || null) !== lastUid) setTimeout(route, 0); });
 route();
 </script>
 </body>
