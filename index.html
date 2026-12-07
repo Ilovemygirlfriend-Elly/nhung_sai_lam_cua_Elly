@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Friendpedia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,700&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5f7fa;--card:#fff;--ink:#1b2430;--mute:#5b6676;--line:#d5dce6;--link:#2a55d6;--box:#e9eff7;--on-link:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#12161d;--card:#1a2029;--ink:#e6ebf2;--mute:#9aa6b8;--line:#2d3644;--link:#86a5ff;--box:#222b38;--on-link:#12161d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Public Sans",system-ui,sans-serif}
+a{color:var(--link)}
+h1,h2{font-family:Newsreader,Georgia,serif;line-height:1.2}
+h1{font-size:2.2rem;margin:.2em 0}
+h2{font-size:1.4rem;border-bottom:1px solid var(--line);padding-bottom:.2em;margin-top:1.6em}
+header{border-bottom:1px solid var(--line);background:var(--card)}
+.wrap{max-width:960px;margin:0 auto;padding:16px 20px}
+header .wrap{display:flex;gap:16px;align-items:center;justify-content:space-between}
+.logo{font:700 1.5rem Newsreader,serif;text-decoration:none;color:var(--ink)}
+input,select,textarea,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+button{cursor:pointer}
+button.primary{background:var(--link);color:var(--on-link);border-color:var(--link)}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 20px}
+.filters input{flex:1;min-width:180px}
+.list{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.list a{display:flex;gap:14px;align-items:center;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:6px;text-decoration:none;color:var(--ink)}
+.list a:hover{border-color:var(--link)}
+.avatar{width:48px;height:48px;border-radius:50%;object-fit:cover;background:var(--box);flex:none;display:grid;place-items:center;font:700 1.2rem Newsreader,serif}
+.meta{color:var(--mute);font-size:.9rem}
+.layout{display:grid;grid-template-columns:1fr 280px;gap:28px;align-items:start}
+.infobox{order:2;background:var(--box);border:1px solid var(--line);border-radius:6px;padding:14px}
+.infobox img{width:100%;border-radius:4px;margin-bottom:8px}
+.infobox dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:.92rem}
+.infobox dt{font-weight:600}.infobox dd{margin:0}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:.8rem;border:1px solid var(--line)}
+.tag.former{color:#b3261e;border-color:currentColor}
+ol.tl{list-style:none;padding:0;margin:0;border-left:2px solid var(--line)}
+ol.tl li{padding:0 0 14px 16px;position:relative}
+ol.tl li::before{content:"";position:absolute;left:-6px;top:8px;width:10px;height:10px;border-radius:50%;background:var(--link)}
+.reactions{display:flex;flex-wrap:wrap;gap:8px}
+.reactions button{font-size:1.1rem;padding:6px 12px}
+.reactions button:active{transform:scale(.94)}
+.reactions b{font:600 .9rem "Public Sans";margin-left:6px;color:var(--mute)}
+.comment{padding:10px 0;border-bottom:1px solid var(--line)}
+form.cm{display:grid;gap:8px;margin-top:14px}
+.msg{color:var(--mute);font-size:.9rem}
+@media (max-width:760px){.layout{grid-template-columns:1fr}.infobox{order:0}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="logo" href="#/">Friendpedia</a><span class="meta">The friends encyclopedia</span></div></header>
+<main class="wrap" id="app" aria-live="polite">Loading…</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
+<script>
+// 1. Paste your Supabase project values here (Project Settings → API). The anon key is safe to expose.
+const SUPABASE_URL = "https://fkcpnixtzlqwjkcbdovt.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_ADisAksgS7RAw2ZCdiAXIg_bmBVz48q";
+
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const ZODIAC = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"];
+const EMOJI = ["❤️","😂","😮","😢","🔥","👏"];
+const $app = document.getElementById("app");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeImg = u => /^https:\/\//.test(u || "") ? esc(u) : "";
+const avatar = p => safeImg(p.photo_url)
+  ? `<img class="avatar" src="${safeImg(p.photo_url)}" alt="">`
+  : `<span class="avatar" aria-hidden="true">${esc(p.name[0])}</span>`;
+
+async function home() {
+  const { data, error } = await db.from("people").select("slug,name,nickname,zodiac,status,photo_url").order("name");
+  if (error) return $app.innerHTML = `<p>Couldn’t load profiles. Check your Supabase URL and key.</p>`;
+  $app.innerHTML = `
+    <h1>All friends</h1>
+    <div class="filters">
+      <input id="q" type="search" placeholder="Search name or nickname" aria-label="Search">
+      <select id="z" aria-label="Zodiac"><option value="">Any zodiac</option>${ZODIAC.map(z => `<option>${z}</option>`).join("")}</select>
+      <select id="s" aria-label="Status"><option value="">Active and former</option><option value="active">Active</option><option value="former">Former</option></select>
+    </div>
+    <ul class="list" id="list"></ul>`;
+  const draw = () => {
+    const q = $app.querySelector("#q").value.toLowerCase(), z = $app.querySelector("#z").value, s = $app.querySelector("#s").value;
+    const rows = data.filter(p => (!q || (p.name + " " + (p.nickname || "")).toLowerCase().includes(q)) && (!z || p.zodiac === z) && (!s || p.status === s));
+    $app.querySelector("#list").innerHTML = rows.length ? rows.map(p => `
+      <li><a href="#/p/${encodeURIComponent(p.slug)}">${avatar(p)}<span><strong>${esc(p.name)}</strong>${p.nickname ? ` “${esc(p.nickname)}”` : ""}<br>
+      <span class="meta">${esc(p.zodiac || "Sign unknown")} · ${p.status === "former" ? "Former friend" : "Friend"}</span></span></a></li>`).join("")
+      : `<li class="msg">No friends match. Try clearing a filter.</li>`;
+  };
+  $app.querySelectorAll("input,select").forEach(el => el.addEventListener("input", draw));
+  draw();
+}
+
+async function profile(slug) {
+  const { data: p } = await db.from("people").select("*").eq("slug", slug).maybeSingle();
+  if (!p) return $app.innerHTML = `<p>Profile not found. <a href="#/">Back to all friends</a></p>`;
+  const [jobs, events, rx, cm] = await Promise.all([
+    db.from("jobs").select("*").eq("person_id", p.id).order("start_year", { ascending: false }),
+    db.from("timeline_events").select("*").eq("person_id", p.id).order("event_date"),
+    db.from("reaction_counts").select("emoji,count").eq("person_id", p.id),
+    db.from("comments").select("author_name,body,created_at").eq("person_id", p.id).eq("approved", true).order("created_at", { ascending: false })
+  ]);
+  const counts = Object.fromEntries((rx.data || []).map(r => [r.emoji, Number(r.count)]));
+  const former = p.status === "former";
+  document.title = p.name + " – Friendpedia";
+  $app.innerHTML = `
+    <p><a href="#/">← All friends</a></p>
+    <h1>${esc(p.name)}</h1>
+    <div class="layout">
+      <aside class="infobox">
+        ${safeImg(p.photo_url) ? `<img src="${safeImg(p.photo_url)}" alt="${esc(p.name)}">` : ""}
+        <dl>
+          <dt>Nickname</dt><dd>${esc(p.nickname || "–")}</dd>
+          <dt>Zodiac</dt><dd>${esc(p.zodiac || "–")}</dd>
+          <dt>Born</dt><dd>${esc(p.birth_date || "–")}</dd>
+          <dt>Latest job</dt><dd>${jobs.data?.[0] ? esc(jobs.data[0].title) : "–"}</dd>
+          <dt>Status</dt><dd><span class="tag ${former ? "former" : ""}">${former ? "Former friend" : "Friend"}</span></dd>
+        </dl>
+      </aside>
+      <article>
+        <h2>Why we became friends</h2><p>${esc(p.reason_friends || "Not written yet.")}</p>
+        ${former ? `<h2>Why we stopped being friends</h2><p>${esc(p.reason_ended || "Not written yet.")}</p>` : ""}
+        <h2>Jobs and career</h2>
+        ${jobs.data?.length ? `<ul>${jobs.data.map(j => `<li><strong>${esc(j.title)}</strong>${j.company ? `, ${esc(j.company)}` : ""} <span class="meta">(${esc(j.start_year || "?")}–${esc(j.end_year || "now")})</span></li>`).join("")}</ul>` : `<p class="msg">No jobs listed.</p>`}
+        <h2>Timeline</h2>
+        ${events.data?.length ? `<ol class="tl">${events.data.map(e => `<li><strong>${esc(e.event_date)}</strong> · ${esc(e.title)}${e.description ? `<br><span class="meta">${esc(e.description)}</span>` : ""}</li>`).join("")}</ol>` : `<p class="msg">No events yet.</p>`}
+        <h2>Reactions</h2>
+        <div class="reactions">${EMOJI.map(e => `<button data-e="${e}" aria-label="React ${e}">${e}<b>${counts[e] || 0}</b></button>`).join("")}</div>
+        <h2>Comments</h2>
+        <div id="comments">${cm.data?.length ? cm.data.map(c => `<div class="comment"><strong>${esc(c.author_name)}</strong> <span class="meta">${new Date(c.created_at).toLocaleDateString()}</span><br>${esc(c.body)}</div>`).join("") : `<p class="msg">No comments yet. Be the first.</p>`}</div>
+        <form class="cm" id="cf">
+          <input name="author" placeholder="Your name" maxlength="40" required>
+          <textarea name="body" placeholder="Write a comment" rows="3" maxlength="1000" required></textarea>
+          <button class="primary">Post comment</button>
+          <span class="msg" id="cmsg">Comments appear after approval.</span>
+        </form>
+      </article>
+    </div>`;
+
+  $app.querySelectorAll(".reactions button").forEach(btn => btn.addEventListener("click", async () => {
+    const b = btn.querySelector("b"); b.textContent = Number(b.textContent) + 1;
+    const { error } = await db.rpc("add_reaction", { p_person: p.id, p_emoji: btn.dataset.e });
+    if (error) b.textContent = Number(b.textContent) - 1;
+  }));
+
+  $app.querySelector("#cf").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const f = ev.target, msg = $app.querySelector("#cmsg");
+    const { error } = await db.from("comments").insert({ person_id: p.id, author_name: f.author.value.trim(), body: f.body.value.trim() });
+    msg.textContent = error ? "Couldn’t send your comment. Try again." : "Thanks! Your comment will show up after approval.";
+    if (!error) f.reset();
+  });
+}
+
+function route() {
+  const m = location.hash.match(/^#\/p\/(.+)$/);
+  document.title = "Friendpedia";
+  m ? profile(decodeURIComponent(m[1])) : home();
+}
+addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>
