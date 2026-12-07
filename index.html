@@ -143,6 +143,10 @@ form.cm{display:grid;gap:10px;margin-top:14px;max-width:580px}
 .gal figcaption{margin-top:6px;font-size:.82rem;line-height:1.4}
 .sk{height:64px;border-radius:14px;margin:14px 0;background:linear-gradient(90deg,#131317,#1c1c22,#131317);background-size:200% 100%;animation:sh 1.4s linear infinite}@keyframes sh{to{background-position:-200% 0}}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:70;display:flex;gap:14px;align-items:center;padding:10px 12px 10px 18px;background:#1b1b21;border:1px solid var(--line);border-radius:99px;box-shadow:0 14px 34px -12px #000}
+.cover{margin:0 0 14px}.cover .zoom{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in;border-radius:14px;overflow:hidden}.cover img{width:100%;max-height:300px;object-fit:cover;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips a{text-decoration:none}
+.hit{display:block;padding:12px 14px;margin:8px 0;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:var(--ink)}.hit:hover{border-color:rgba(212,180,131,.5)}
+.audit{width:100%;border-collapse:collapse;font-size:.86rem}.audit td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 .md p{margin:.5em 0}.md blockquote{margin:.6em 0;padding:2px 14px;border-left:2px solid var(--link);color:var(--mute)}.md ul{margin:.5em 0}
 /* Lớp bảo vệ */
 #wm{position:fixed;inset:0;z-index:999;pointer-events:none}
@@ -241,7 +245,8 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, v); } catch {} }
 };
 
-let session = null, admin = false, cur = null, lastUid = null;
+let session = null, admin = false, cur = null, lastUid = null, rt = null;
+function stopRt() { if (rt) { db.removeChannel(rt); rt = null; } }
 let entered = false, want = "", loginNotice = "";
 const meta = () => session?.user?.user_metadata || {};
 const myName = () => meta().display_name || session?.user?.email?.split("@")[0] || "";
@@ -612,11 +617,11 @@ async function refreshAuth() {
   admin = false;
   if (session) { if (adminUid !== session.user.id) { adminVal = !!(await db.from("admins").select("user_id").eq("user_id", session.user.id).maybeSingle()).data; adminUid = session.user.id; } admin = adminVal; }
   $("#nav").innerHTML = session
-    ? `<span class="meta">Xin chào, ${esc(myName())}</span>${admin ? '<a href="#/new">+ Thêm bạn</a><a href="#/nhac">Nhạc nền</a>' : ""}<a href="#/dong-thoi-gian">Dòng thời gian</a><a href="#/thong-ke">Thống kê</a>${admin ? '<button data-act="backup">Sao lưu</button>' : ""}<button data-act="rand">🎲 Ngẫu nhiên</button><a href="#/doi-mat-khau">Đổi mật khẩu</a><button data-act="logout">Đăng xuất</button>`
+    ? `<span class="meta">Xin chào, ${esc(myName())}</span>${admin ? '<a href="#/new">+ Thêm bạn</a><a href="#/nhac">Nhạc nền</a><a href="#/nhat-ky">Nhật ký</a>' : ""}<a href="#/dong-thoi-gian">Dòng thời gian</a><a href="#/thong-ke">Thống kê</a>${admin ? '<button data-act="backup">Sao lưu</button>' : ""}<button data-act="rand">🎲 Ngẫu nhiên</button><a href="#/doi-mat-khau">Đổi mật khẩu</a><button data-act="logout">Đăng xuất</button>`
     : "";
   wmSync();
   if (session) { bump(); music.initSite(session.user.id); }
-  else { clearTimeout(idleT); music.stop(); signed.clear(); closeLb(true); }
+  else { clearTimeout(idleT); stopRt(); music.stop(); signed.clear(); closeLb(true); }
   shieldSync();
 }
 
@@ -631,10 +636,13 @@ function bdayStrip(list) {
   return r.length ? `<p class="msg">🎂 Sinh nhật sắp tới: ${r.map(x => `<a href="#/p/${encodeURIComponent(x.p.slug)}">${esc(x.p.nickname || x.p.name)}</a> (${x.days ? "còn " + x.days + " ngày" : "hôm nay"})`).join(" · ")}</p>` : "";
 }
 async function home() {
-  const { data, error } = await db.from("people").select("slug,name,nickname,zodiac,status,photo_url,birth_date").order("name");
+  const { data, error } = await db.from("people").select("id,slug,name,nickname,zodiac,status,photo_url,birth_date").order("name");
   if (error) return show(`<p>Không tải được hồ sơ. Hãy kiểm tra lại địa chỉ và khóa Supabase.</p>`);
   data.sort((a, b) => vi.compare(a.name.trim().split(/\s+/).pop(), b.name.trim().split(/\s+/).pop()) || vi.compare(a.name, b.name));
   await sign(data.map(p => p.photo_url));
+  const [tg, pt] = await Promise.all([db.from("tags").select("id,name").order("name"), db.from("people_tags").select("person_id,tag_id")]);
+  const tagsOf = {}; (pt.data || []).forEach(r => (tagsOf[r.person_id] ||= new Set()).add(r.tag_id));
+  const tag0 = new URLSearchParams(location.hash.split("?")[1] || "").get("tag") || "";
   const now = new Date(), md2 = String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
   const otdRows = ((await db.from("timeline_events").select("event_date,title,people(name,slug)").is("deleted_at", null)).data || []).filter(e => e.event_date.slice(5) === md2 && +e.event_date.slice(0, 4) < now.getFullYear());
   const otd = otdRows.length ? `<p class="msg">📅 Ngày này năm xưa: ${otdRows.map(e => `${e.event_date.slice(0, 4)} · ${esc(e.title)} (<a href="#/p/${encodeURIComponent(e.people?.slug || "")}">${esc(e.people?.name || "")}</a>)`).join(" · ")}</p>` : "";
@@ -644,10 +652,12 @@ async function home() {
       <input id="q" type="search" placeholder="Tìm theo tên hoặc biệt danh" aria-label="Tìm kiếm">
       <select id="z" aria-label="Cung hoàng đạo"><option value="">Mọi cung hoàng đạo</option>${ZODIAC.map(z => `<option value="${z}">${ZVI[z]}</option>`).join("")}</select>
       <select id="s" aria-label="Trạng thái"><option value="">Hiện tại và đã từng</option><option value="active">Đang là bạn</option><option value="former">Đã hết là bạn</option></select>
-    </div><ul class="list" id="list"></ul>`);
+    ${tg.data?.length ? `<select id="t" aria-label="Thẻ"><option value="">Mọi thẻ</option>${tg.data.map(t => `<option value="${t.id}" ${t.id === tag0 ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select>` : ""}</div><p class="msg" id="deep" hidden></p><ul class="list" id="list"></ul>`);
   const draw = () => {
-    const q = fold($("#q").value.trim()), z = $("#z").value, s = $("#s").value;
-    const rows = data.filter(p => (!q || fold(p.name + " " + (p.nickname || "")).includes(q)) && (!z || p.zodiac === z) && (!s || p.status === s));
+    const q = fold($("#q").value.trim()), z = $("#z").value, s = $("#s").value, t = $("#t")?.value || "";
+    const raw = $("#q").value.trim(), dp = $("#deep"); dp.hidden = raw.length < 2;
+    dp.innerHTML = raw.length < 2 ? "" : `🔎 <a href="#/tim/${encodeURIComponent(raw)}">Tìm “${esc(raw)}” trong câu chuyện và mốc thời gian</a>`;
+    const rows = data.filter(p => (!q || fold(p.name + " " + (p.nickname || "")).includes(q)) && (!z || p.zodiac === z) && (!s || p.status === s) && (!t || tagsOf[p.id]?.has(t)));
     $("#list").innerHTML = rows.length ? rows.map(p => `
       <li><a href="#/p/${encodeURIComponent(p.slug)}">${avatar(p)}<span><strong>${esc(p.name)}</strong>${p.nickname ? ` “${esc(p.nickname)}”` : ""}<br>
       <span class="meta">${p.zodiac ? zvi(p.zodiac) : "Chưa rõ cung"} · ${p.status === "former" ? "Bạn cũ" : "Bạn bè"}</span></span></a></li>`).join("")
@@ -698,10 +708,11 @@ async function musicPage() {
 /* ---------- Thêm / sửa người ---------- */
 async function personPage(slug) {
   if (!admin) return show("<p>Chỉ quản trị viên mới dùng được trang này.</p>");
-  let p = { status: "active" }, addr = "";
+  let p = { status: "active" }, addr = "", tagStr = "";
   if (slug) {
     p = (await db.from("people").select("*").eq("slug", slug).maybeSingle()).data;
     if (!p) return show("<p>Không tìm thấy hồ sơ.</p>");
+    tagStr = ((await db.from("people_tags").select("tags(name)").eq("person_id", p.id)).data || []).map(r => r.tags?.name).filter(Boolean).join(", ");
     addr = (await db.from("people_private").select("address").eq("person_id", p.id).maybeSingle()).data?.address || "";
   }
   await show(`<p><a href="#/${p.id ? "p/" + encodeURIComponent(p.slug) : ""}">← Quay lại</a></p>
@@ -717,6 +728,7 @@ async function personPage(slug) {
       <textarea name="rf" rows="3" placeholder="Lý do làm bạn">${esc(p.reason_friends)}</textarea>
       <textarea name="re" rows="3" placeholder="Lý do không còn là bạn (nếu đã hết là bạn)">${esc(p.reason_ended)}</textarea>
       <input name="addr" placeholder="Địa chỉ nhà (chỉ quản trị viên thấy)" value="${esc(addr)}">
+      <input name="tags" placeholder="Thẻ, cách nhau bằng dấu phẩy (ví dụ: cấp 3, đồng nghiệp)" value="${esc(tagStr)}">
       <label class="meta">Ảnh đại diện<input type="file" name="photo" accept="image/*"></label>
       <label class="meta">Nhạc chủ đề của người này (mp3 hoặc m4a, tối đa 15 MB)${p.theme_song ? ` – hiện có: ${esc(p.theme_title || "một bài hát")}` : ""}<input type="file" name="song" accept="audio/*"></label>
       <input name="songtitle" placeholder="Tên bài hát (không bắt buộc)" maxlength="80" value="${esc(p.theme_title)}">
@@ -731,30 +743,36 @@ const storyForm = (s = {}) => `<form class="cm" data-form="story" ${s.id ? `data
   <input name="t" placeholder="Tên câu chuyện" required value="${esc(s.title)}">
   <textarea name="b" rows="6" placeholder="Nội dung (hỗ trợ **đậm**, *nghiêng*, > trích dẫn, - danh sách)">${esc(s.body)}</textarea>
   <label class="meta">Thêm ảnh (chọn được nhiều ảnh cùng lúc)<input type="file" name="files" accept="image/*" multiple></label>
+  <label class="chk meta"><input type="checkbox" name="pinned" ${s.pinned ? "checked" : ""}> Ghim lên đầu hồ sơ</label>
+  <label class="chk meta"><input type="checkbox" name="draft" ${s.draft ? "checked" : ""}> Bản nháp (chỉ quản trị viên thấy)</label>
   <button class="primary">${s.id ? "Lưu thay đổi" : "Đăng câu chuyện"}</button></form>`;
 
 async function profile(slug, sid) {
+  stopRt();
   const { data: p } = await db.from("people").select("*").eq("slug", slug).maybeSingle();
   if (!p) { music.setTrack(null); return show(`<p>Không tìm thấy hồ sơ. <a href="#/">Quay lại danh sách "bạn bè"</a></p>`); }
   cur = p;
   music.setTrack(p.theme_song ? { path: p.theme_song, title: p.theme_title || `Nhạc của ${p.name}` } : null);
-  const [jobs, events, rx, st, cm, pv] = await Promise.all([
+  const [jobs, events, rx, st, cm, pv, tg] = await Promise.all([
     db.from("jobs").select("*").eq("person_id", p.id).order("start_year", { ascending: false }),
     db.from("timeline_events").select("*").eq("person_id", p.id).is("deleted_at", null).order("event_date"),
     db.from("reaction_counts").select("emoji,count").eq("person_id", p.id),
-    db.from("stories").select("*, story_images(id,url,caption)").eq("person_id", p.id).is("deleted_at", null).is("story_images.deleted_at", null).order("created_at"),
+    db.from("stories").select("*, story_images(id,url,caption)").eq("person_id", p.id).is("deleted_at", null).is("story_images.deleted_at", null).order("pinned", { ascending: false }).order("created_at"),
     db.from("comments").select("id,user_id,author_name,body,created_at").eq("person_id", p.id).is("deleted_at", null).order("created_at", { ascending: false }),
-    admin ? db.from("people_private").select("address").eq("person_id", p.id).maybeSingle() : { data: null }
+    admin ? db.from("people_private").select("address").eq("person_id", p.id).maybeSingle() : { data: null },
+    db.from("people_tags").select("tags(id,name)").eq("person_id", p.id)
   ]);
   await sign([p.photo_url, ...(st.data || []).flatMap(s => (s.story_images || []).map(i => i.url))]);
   const evs = events.data || [], counts = Object.fromEntries((rx.data || []).map(r => [r.emoji, Number(r.count)]));
   const former = p.status === "former";
   const evList = list => list.length ? `<ol class="tl">${list.map(e => `<li><strong>${fdate(e.event_date)}</strong> · ${esc(e.title)}${admin ? ` <button class="x" data-act="editev" data-id="${e.id}" data-d="${esc(e.event_date)}" data-t="${esc(e.title)}" data-x="${esc(e.description || "")}">Sửa</button> <button class="x" data-act="delev" data-id="${e.id}">Xóa</button>` : ""}${e.description ? `<br><span class="meta pre">${esc(e.description)}</span>` : ""}</li>`).join("")}</ol>` : "";
   const evForm = sid => admin ? `<details class="adm"><summary>+ Thêm mốc thời gian</summary><form class="cm" data-form="ev" data-story="${sid || ""}"><input type="date" name="d" required><input name="t" placeholder="Tiêu đề mốc" required><textarea name="x" rows="2" placeholder="Mô tả (không bắt buộc)"></textarea><button class="primary">Lưu mốc thời gian</button></form></details>` : "";
-  const gallery = imgs => imgs.length ? `<div class="gal">${imgs.map(i => `<figure><button type="button" class="zoom" data-zoom aria-label="Phóng to ảnh"><img src="${safeImg(i.url)}" alt="${esc(i.caption)}" loading="lazy" draggable="false"></button>${i.caption ? `<figcaption class="meta">${esc(i.caption)}</figcaption>` : ""}${admin ? `<button class="x" data-act="capimg" data-id="${i.id}" data-cap="${esc(i.caption || "")}">Chú thích</button> <button class="x" data-act="delimg" data-id="${i.id}" data-url="${esc(i.url)}">Xóa ảnh</button>` : ""}</figure>`).join("")}</div>` : "";
-  const story = s => `<section id="st-${s.id}"><h2>${esc(s.title)} <button class="x" data-act="copylink" data-id="${s.id}" aria-label="Sao chép liên kết">🔗</button></h2><div class="md">${md(s.body)}</div>${gallery(s.story_images || [])}${evList(evs.filter(e => e.story_id === s.id))}${evForm(s.id)}
+  const gallery = (imgs, s) => imgs.length ? `<div class="gal">${imgs.map(i => `<figure><button type="button" class="zoom" data-zoom aria-label="Phóng to ảnh"><img src="${safeImg(i.url)}" alt="${esc(i.caption)}" loading="lazy" draggable="false"></button>${i.caption ? `<figcaption class="meta">${esc(i.caption)}</figcaption>` : ""}${admin ? `<button class="x" data-act="capimg" data-id="${i.id}" data-cap="${esc(i.caption || "")}">Chú thích</button> <button class="x" data-act="setcover" data-id="${s.cover_image_id === i.id ? "" : i.id}" data-st="${s.id}">${s.cover_image_id === i.id ? "Bỏ ảnh bìa" : "Đặt làm ảnh bìa"}</button> <button class="x" data-act="delimg" data-id="${i.id}" data-url="${esc(i.url)}">Xóa ảnh</button>` : ""}</figure>`).join("")}</div>` : "";
+  const cover = s => { const c = (s.story_images || []).find(i => i.id === s.cover_image_id); return c && safeImg(c.url) ? `<figure class="cover"><button type="button" class="zoom" data-zoom aria-label="Phóng to ảnh"><img src="${safeImg(c.url)}" alt="${esc(c.caption)}" draggable="false"></button></figure>` : ""; };
+  const story = s => `<section id="st-${s.id}">${cover(s)}<h2>${esc(s.title)}${s.pinned ? ' <span class="tag">📌 Ghim</span>' : ""}${s.draft ? ' <span class="tag former">Nháp</span>' : ""} <button class="x" data-act="copylink" data-id="${s.id}" aria-label="Sao chép liên kết">🔗</button></h2><div class="md">${md(s.body)}</div>${gallery(s.story_images || [], s)}${evList(evs.filter(e => e.story_id === s.id))}${evForm(s.id)}
     ${admin ? `<details class="adm"><summary>Sửa câu chuyện và thêm ảnh</summary>${storyForm(s)}<p><button class="x" data-act="delst" data-id="${s.id}">Xóa câu chuyện này</button></p></details>` : ""}</section>`;
-  const comments = `<div>${cm.data?.length ? cm.data.map(c => `<div class="comment"><strong>${esc(c.author_name)}</strong> <span class="meta">${new Date(c.created_at).toLocaleDateString("vi-VN")}</span>${admin || c.user_id === session.user.id ? ` <button class="x" data-act="editcm" data-id="${c.id}" data-b="${esc(c.body)}">Sửa</button> <button class="x" data-act="delcm" data-id="${c.id}">Xóa</button>` : ""}<br><span class="pre">${esc(c.body)}</span></div>`).join("") : `<p class="msg">Chưa có bình luận. Hãy là người đầu tiên.</p>`}</div>
+  const cmList = rows => rows?.length ? rows.map(c => `<div class="comment"><strong>${esc(c.author_name)}</strong> <span class="meta">${new Date(c.created_at).toLocaleDateString("vi-VN")}</span>${admin || c.user_id === session.user.id ? ` <button class="x" data-act="editcm" data-id="${c.id}" data-b="${esc(c.body)}">Sửa</button> <button class="x" data-act="delcm" data-id="${c.id}">Xóa</button>` : ""}<br><span class="pre">${esc(c.body)}</span></div>`).join("") : `<p class="msg">Chưa có bình luận. Hãy là người đầu tiên.</p>`;
+  const comments = `<div id="cmbox">${cmList(cm.data)}</div>
      <form class="cm" data-form="comment"><textarea name="b" rows="3" placeholder="Viết bình luận" maxlength="1000" required></textarea><button class="primary">Gửi bình luận</button></form>`;
 
   const acc = /^#[0-9a-f]{6}$/i.test(p.accent || "") ? ` style="--link:${p.accent};--glow:${p.accent}29"` : "";
@@ -771,6 +789,7 @@ async function profile(slug, sid) {
           <dt>Ngày sinh</dt><dd>${fdate(p.birth_date)}</dd>
           <dt>Công việc gần nhất</dt><dd>${jobs.data?.[0] ? esc(jobs.data[0].title) : "–"}</dd>
           <dt>Trạng thái</dt><dd><span class="tag ${former ? "former" : ""}">${former ? "Bạn cũ" : "Bạn bè"}</span></dd>
+          ${tg.data?.length ? `<dt>Thẻ</dt><dd class="chips">${tg.data.map(r => r.tags ? `<a class="tag" href="#/?tag=${r.tags.id}">${esc(r.tags.name)}</a>` : "").join("")}</dd>` : ""}
           ${admin ? `<dt>Địa chỉ</dt><dd>${esc(pv.data?.address || "–")}</dd>` : ""}
         </dl>
       </aside>
@@ -792,6 +811,23 @@ async function profile(slug, sid) {
     </div>`);
 
   if (sid) document.getElementById("st-" + sid)?.scrollIntoView();
+  if (location.hash.startsWith("#/p/")) {
+    stopRt();
+    let tm = 0;
+    const refetch = () => { clearTimeout(tm); tm = setTimeout(async () => {
+      const box = document.getElementById("cmbox"); if (!box || cur?.id !== p.id) return;
+      const r = await db.from("comments").select("id,user_id,author_name,body,created_at").eq("person_id", p.id).is("deleted_at", null).order("created_at", { ascending: false });
+      if (r.data) box.innerHTML = cmList(r.data);
+    }, 300); };
+    rt = db.channel("p-" + p.id)
+      .on("postgres_changes", { event: "*", schema: "public", table: "comments", filter: "person_id=eq." + p.id }, refetch)
+      .on("postgres_changes", { event: "*", schema: "public", table: "reaction_counts", filter: "person_id=eq." + p.id }, m => {
+        const n = m.new; if (!n?.emoji) return;
+        const b = [...$app.querySelectorAll(".reactions button")].find(x => x.dataset.e === n.emoji)?.querySelector("b");
+        if (b) b.textContent = Number(n.count);
+      })
+      .subscribe();
+  }
   $app.querySelectorAll(".reactions button").forEach(btn => btn.addEventListener("click", async () => {
     const b = btn.querySelector("b"); b.textContent = Number(b.textContent) + 1;
     const { error } = await db.rpc("add_reaction", { p_person: p.id, p_emoji: btn.dataset.e });
@@ -820,6 +856,42 @@ async function timelinePage() {
     ol.innerHTML = d.filter(e => !y || e.event_date.startsWith(y)).map(e => `<li><strong>${fdate(e.event_date)}</strong> · ${esc(e.title)} <span class="meta">— <a href="#/p/${encodeURIComponent(e.people?.slug || "")}">${esc(e.people?.name || "")}</a></span></li>`).join("") || '<li class="msg">Không có mốc nào.</li>';
   };
   $("#yy").addEventListener("input", draw); draw();
+}
+
+/* ---------- Tìm kiếm sâu, nhật ký thay đổi, thẻ ---------- */
+async function searchPage(q) {
+  q = q.trim();
+  const { data, error } = q.length >= 2 ? await db.rpc("search_all", { q }) : { data: [] };
+  const rows = data || [];
+  await show(`<p><a href="#/">← Quay lại</a></p><h1>Kết quả tìm kiếm</h1>
+    <p class="msg">${error ? "Chưa chạy được tìm kiếm. Hãy chạy supabase-v6.sql." : `${rows.length} kết quả cho “${esc(q)}”`}</p>
+    ${rows.map(r => `<a class="hit" href="#/p/${encodeURIComponent(r.person_slug)}${r.story_id ? "/" + r.story_id : ""}"><strong>${esc(r.title)}</strong> <span class="meta">· ${r.kind === "story" ? "Câu chuyện" : "Mốc " + fdate(r.event_date)} · ${esc(r.person_name)}</span>${r.snippet ? `<br><span class="meta">${esc(r.snippet)}</span>` : ""}</a>`).join("")}`);
+}
+const AU_T = { people: "Hồ sơ", stories: "Câu chuyện", story_images: "Ảnh", timeline_events: "Mốc thời gian", jobs: "Công việc", tags: "Thẻ", people_tags: "Gán thẻ", comments: "Bình luận" };
+const AU_A = { INSERT: "Thêm", UPDATE: "Sửa", DELETE: "Xóa" };
+async function auditPage() {
+  if (!admin) return show("<p>Chỉ quản trị viên mới dùng được trang này.</p>");
+  const { data, error } = await db.from("audit_log").select("*").order("at", { ascending: false }).limit(200);
+  const sum = r => {
+    const d = r.detail || {};
+    if (r.action === "UPDATE") return "deleted_at" in d ? (d.deleted_at ? "xóa mềm (hoàn tác được)" : "hoàn tác xóa") + (d.title || d.name ? ": " + (d.title || d.name) : "") : "đổi " + Object.keys(d).filter(k => k !== "title" && k !== "name").join(", ") + (d.title || d.name ? " của " + (d.title || d.name) : "");
+    return String(d.title || d.name || d.body || d.caption || d.url || "").slice(0, 80);
+  };
+  await show(`<p><a href="#/">← Quay lại</a></p><h1>Nhật ký thay đổi</h1>
+    <p class="msg">${error ? "Chưa đọc được nhật ký. Hãy chạy supabase-v6.sql." : "200 thay đổi gần nhất."}</p>
+    <div style="overflow-x:auto"><table class="audit">${(data || []).map(r => `<tr><td class="meta">${new Date(r.at).toLocaleString("vi-VN")}</td><td>${esc(r.actor || "–")}</td><td>${AU_A[r.action] || esc(r.action)} · ${AU_T[r.table_name] || esc(r.table_name)}</td><td class="meta">${esc(sum(r))}</td></tr>`).join("")}</table></div>`);
+}
+async function saveTags(id, str) {
+  const names = [...new Map(str.split(",").map(x => x.trim().slice(0, 30)).filter(Boolean).map(x => [x.toLowerCase(), x])).values()];
+  const all = await ok(db.from("tags").select("id,name"));
+  const byLow = new Map(all.map(t => [t.name.toLowerCase(), t.id]));
+  const miss = names.filter(n => !byLow.has(n.toLowerCase()));
+  if (miss.length) (await ok(db.from("tags").insert(miss.map(name => ({ name }))).select())).forEach(t => byLow.set(t.name.toLowerCase(), t.id));
+  const want = new Set(names.map(n => byLow.get(n.toLowerCase())));
+  const have = (await ok(db.from("people_tags").select("tag_id").eq("person_id", id))).map(r => r.tag_id);
+  const drop = have.filter(t => !want.has(t)), add = [...want].filter(t => !have.includes(t));
+  if (drop.length) await ok(db.from("people_tags").delete().eq("person_id", id).in("tag_id", drop));
+  if (add.length) await ok(db.from("people_tags").insert(add.map(tag_id => ({ person_id: id, tag_id }))));
 }
 
 /* ---------- Gửi form ---------- */
@@ -851,6 +923,7 @@ const forms = {
       if (f.dataset.photo) removeFile("photos", f.dataset.photo);
     }
     await ok(db.from("people_private").upsert({ person_id: id, address: v.addr || null }));
+    await saveTags(id, v.tags || "");
     const oldSong = f.dataset.song || "", rm = !!f.elements.rmsong?.checked, title = (v.songtitle || "").trim();
     if (song || rm || oldSong || title) {
       let songPath = oldSong || null;
@@ -878,7 +951,7 @@ const forms = {
   },
   async story(f) {
     const v = f.elements; let sid = f.dataset.id;
-    const row = { title: v.t.value.trim(), body: v.b.value.trim() };
+    const row = { title: v.t.value.trim(), body: v.b.value.trim(), draft: v.draft.checked, pinned: v.pinned.checked };
     if (sid) await ok(db.from("stories").update(row).eq("id", sid));
     else sid = (await ok(db.from("stories").insert({ ...row, person_id: cur.id }).select().single())).id;
     await addImages(sid, v.files.files);
@@ -939,7 +1012,7 @@ document.addEventListener("click", async ev => {
     }
     if (a === "backup") {
       const out = {};
-      for (const t of ["people", "people_private", "jobs", "timeline_events", "stories", "story_images", "comments", "reaction_counts", "profiles", "site_settings"]) out[t] = await ok(db.from(t).select("*"));
+      for (const t of ["people", "people_private", "jobs", "timeline_events", "stories", "story_images", "comments", "reaction_counts", "profiles", "site_settings", "tags", "people_tags", "audit_log"]) out[t] = await ok(db.from(t).select("*"));
       const u = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: "application/json" })), l = document.createElement("a");
       l.href = u; l.download = "nyckipedia-" + new Date().toISOString().slice(0, 10) + ".json"; l.click();
       setTimeout(() => URL.revokeObjectURL(u), 5000);
@@ -956,6 +1029,10 @@ document.addEventListener("click", async ev => {
       const t = prompt("Tiêu đề:", b.dataset.t); if (t === null || !t.trim()) return;
       const x = prompt("Mô tả (có thể để trống):", b.dataset.x); if (x === null) return;
       await ok(db.from("timeline_events").update({ event_date: d.trim(), title: t.trim(), description: x.trim() || null }).eq("id", id));
+      return profile(cur.slug);
+    }
+    if (a === "setcover") {
+      await ok(db.from("stories").update({ cover_image_id: id || null }).eq("id", b.dataset.st));
       return profile(cur.slug);
     }
     if (!confirm(a === "delst" ? "Xóa câu chuyện sẽ xóa luôn ảnh và mốc thời gian của nó. Tiếp tục?" : a === "delperson" ? "Xóa toàn bộ hồ sơ, ảnh và nhạc của người này?" : "Bạn chắc chắn muốn xóa?")) return;
@@ -1013,11 +1090,14 @@ async function doRoute() {
     }
     if (h === "#/login") { location.hash = "#/"; return; }
     if (!admin && !meta().pw_changed && h !== "#/doi-mat-khau") { location.hash = "#/doi-mat-khau"; return; }
+    if (!h.startsWith("#/p/")) stopRt();
     if (h !== "#/doi-mat-khau" && !h.startsWith("#/p/")) music.setTrack(null);
     if (h === "#/doi-mat-khau") return await pwPage();
     if (h === "#/new") return await personPage();
     if (h === "#/nhac") return await musicPage();
     if ((m = h.match(/^#\/edit\/(.+)$/))) return await personPage(decodeURIComponent(m[1]));
+    if ((m = h.match(/^#\/tim\/(.*)$/))) return await searchPage(decodeURIComponent(m[1]));
+    if (h === "#/nhat-ky") return await auditPage();
     if (h === "#/thong-ke") return await statsPage();
     if (h === "#/dong-thoi-gian") return await timelinePage();
     if ((m = h.match(/^#\/p\/([^/]+)(?:\/([0-9a-f-]{36}))?$/))) return await profile(decodeURIComponent(m[1]), m[2]);
