@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bạn bè Wiki</title>
+<title>NYCkipedia</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,700&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -60,7 +60,7 @@ form.cm{display:grid;gap:8px;margin-top:12px;max-width:560px}
 </style>
 </head>
 <body>
-<header><div class="wrap"><a class="logo" href="#/">Bạn bè Wiki</a><nav class="nav" id="nav"></nav></div></header>
+<header><div class="wrap"><a class="logo" href="#/">NYCkipedia</a><nav class="nav" id="nav"></nav></div></header>
 <main class="wrap" id="app" aria-live="polite">Đang tải…</main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
@@ -111,7 +111,7 @@ async function home() {
   const { data, error } = await db.from("people").select("slug,name,nickname,zodiac,status,photo_url").order("name");
   if (error) return $app.innerHTML = `<p>Không tải được hồ sơ. Hãy kiểm tra lại địa chỉ và khóa Supabase.</p>`;
   $app.innerHTML = `
-    <h1>Tất cả bạn bè</h1>
+    <h1>Tất cả sai lầm</h1>
     <div class="filters">
       <input id="q" type="search" placeholder="Tìm theo tên hoặc biệt danh" aria-label="Tìm kiếm">
       <select id="z" aria-label="Cung hoàng đạo"><option value="">Mọi cung hoàng đạo</option>${ZODIAC.map(z => `<option value="${z}">${ZVI[z]}</option>`).join("")}</select>
@@ -183,7 +183,7 @@ const storyForm = (s = {}) => `<form class="cm" data-form="story" ${s.id ? `data
 
 async function profile(slug) {
   const { data: p } = await db.from("people").select("*").eq("slug", slug).maybeSingle();
-  if (!p) return $app.innerHTML = `<p>Không tìm thấy hồ sơ. <a href="#/">Quay lại danh sách bạn bè</a></p>`;
+  if (!p) return $app.innerHTML = `<p>Không tìm thấy hồ sơ. <a href="#/">Quay lại danh sách "bạn bè"</a></p>`;
   cur = p;
   const [jobs, events, rx, st, cm, pv] = await Promise.all([
     db.from("jobs").select("*").eq("person_id", p.id).order("start_year", { ascending: false }),
@@ -205,9 +205,9 @@ async function profile(slug) {
        <form class="cm" data-form="comment"><textarea name="b" rows="3" placeholder="Viết bình luận" maxlength="1000" required></textarea><button class="primary">Gửi bình luận</button></form>`
     : `<p class="msg">Bạn cần <a href="#/login">đăng nhập</a> bằng tài khoản được cấp để xem và viết bình luận.</p>`;
 
-  document.title = p.name + " – Bạn bè Wiki";
+  document.title = p.name + " – NYCkipedia";
   $app.innerHTML = `
-    <p><a href="#/">← Tất cả bạn bè</a>${admin ? ` · <a href="#/edit/${encodeURIComponent(p.slug)}">Sửa hồ sơ</a>` : ""}</p>
+    <p><a href="#/">← Tất cả "bạn bè"</a>${admin ? ` · <a href="#/edit/${encodeURIComponent(p.slug)}">Sửa hồ sơ</a>` : ""}</p>
     <h1>${esc(p.name)}</h1>
     <div class="layout">
       <aside class="infobox">
@@ -319,7 +319,7 @@ document.addEventListener("click", async ev => {
 async function route() {
   await refreshAuth();
   const h = location.hash; let m;
-  document.title = "Bạn bè Wiki";
+  document.title = "NYCkipedia";
   if (session && !admin && !meta().pw_changed && h !== "#/doi-mat-khau") { location.hash = "#/doi-mat-khau"; return; }
   if (h === "#/login") return loginPage();
   if (h === "#/doi-mat-khau") return pwPage();
