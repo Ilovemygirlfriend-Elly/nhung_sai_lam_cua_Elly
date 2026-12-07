@@ -139,6 +139,8 @@ form.cm{display:grid;gap:10px;margin-top:14px;max-width:580px}
 .lbn{top:50%;margin-top:-22px}
 .lbn.prev{left:14px}.lbn.next{right:14px}
 
+.lbc{position:absolute;bottom:18px;left:0;right:0;margin:0;padding:0 70px;text-align:center;font-size:.92rem;color:var(--ink)}
+.gal figcaption{margin-top:6px;font-size:.82rem;line-height:1.4}
 /* Lớp bảo vệ */
 #wm{position:fixed;inset:0;z-index:999;pointer-events:none}
 .awaymsg{position:fixed;inset:0;z-index:90;display:none;place-items:center;text-align:center;padding:24px;cursor:pointer;color:var(--ink);font:500 1.3rem Newsreader,serif}
@@ -508,11 +510,12 @@ async function openLb(list, i, thumb) {
   closeLb(true);
   const el = document.createElement("div");
   el.className = "lb"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Xem ảnh");
-  el.innerHTML = `<img alt="">
+  el.innerHTML = `<img alt=""><p class="lbc"></p>
     <button class="lbx" data-lb="close" type="button" aria-label="Đóng">×</button>
     ${list.length > 1 ? '<button class="lbn prev" data-lb="prev" type="button" aria-label="Ảnh trước">‹</button><button class="lbn next" data-lb="next" type="button" aria-label="Ảnh sau">›</button>' : ""}`;
   const img = el.firstElementChild;
   img.src = list[i].src;
+  el.querySelector(".lbc").textContent = list[i].alt || "";
   document.body.appendChild(el);
   lb = { el, img, list, i, thumb };
   try { await img.decode(); } catch {}
@@ -537,6 +540,7 @@ async function stepLb(d) {
   if (!lb) return;
   const s = lb, n = s.list.length;
   s.i = (s.i + d + n) % n; s.thumb = s.list[s.i];
+  s.el.querySelector(".lbc").textContent = s.list[s.i].alt || "";
   s.img.style.opacity = 0;
   await sleep(RM.matches ? 0 : 160);
   s.img.src = s.list[s.i].src;
@@ -585,7 +589,7 @@ async function refreshAuth() {
   admin = false;
   if (session) { if (adminUid !== session.user.id) { adminVal = !!(await db.from("admins").select("user_id").eq("user_id", session.user.id).maybeSingle()).data; adminUid = session.user.id; } admin = adminVal; }
   $("#nav").innerHTML = session
-    ? `<span class="meta">Xin chào, ${esc(myName())}</span>${admin ? '<a href="#/new">+ Thêm bạn</a><a href="#/nhac">Nhạc nền</a>' : ""}<a href="#/doi-mat-khau">Đổi mật khẩu</a><button data-act="logout">Đăng xuất</button>`
+    ? `<span class="meta">Xin chào, ${esc(myName())}</span>${admin ? '<a href="#/new">+ Thêm bạn</a><a href="#/nhac">Nhạc nền</a>' : ""}<button data-act="rand">🎲 Ngẫu nhiên</button><a href="#/doi-mat-khau">Đổi mật khẩu</a><button data-act="logout">Đăng xuất</button>`
     : "";
   wmSync();
   if (session) { bump(); music.initSite(session.user.id); }
@@ -711,16 +715,16 @@ async function profile(slug) {
     db.from("jobs").select("*").eq("person_id", p.id).order("start_year", { ascending: false }),
     db.from("timeline_events").select("*").eq("person_id", p.id).order("event_date"),
     db.from("reaction_counts").select("emoji,count").eq("person_id", p.id),
-    db.from("stories").select("*, story_images(id,url)").eq("person_id", p.id).order("created_at"),
+    db.from("stories").select("*, story_images(id,url,caption)").eq("person_id", p.id).order("created_at"),
     db.from("comments").select("id,user_id,author_name,body,created_at").eq("person_id", p.id).order("created_at", { ascending: false }),
     admin ? db.from("people_private").select("address").eq("person_id", p.id).maybeSingle() : { data: null }
   ]);
   await sign([p.photo_url, ...(st.data || []).flatMap(s => (s.story_images || []).map(i => i.url))]);
   const evs = events.data || [], counts = Object.fromEntries((rx.data || []).map(r => [r.emoji, Number(r.count)]));
   const former = p.status === "former";
-  const evList = list => list.length ? `<ol class="tl">${list.map(e => `<li><strong>${fdate(e.event_date)}</strong> · ${esc(e.title)}${admin ? ` <button class="x" data-act="delev" data-id="${e.id}">Xóa</button>` : ""}${e.description ? `<br><span class="meta pre">${esc(e.description)}</span>` : ""}</li>`).join("")}</ol>` : "";
+  const evList = list => list.length ? `<ol class="tl">${list.map(e => `<li><strong>${fdate(e.event_date)}</strong> · ${esc(e.title)}${admin ? ` <button class="x" data-act="editev" data-id="${e.id}" data-d="${esc(e.event_date)}" data-t="${esc(e.title)}" data-x="${esc(e.description || "")}">Sửa</button> <button class="x" data-act="delev" data-id="${e.id}">Xóa</button>` : ""}${e.description ? `<br><span class="meta pre">${esc(e.description)}</span>` : ""}</li>`).join("")}</ol>` : "";
   const evForm = sid => admin ? `<details class="adm"><summary>+ Thêm mốc thời gian</summary><form class="cm" data-form="ev" data-story="${sid || ""}"><input type="date" name="d" required><input name="t" placeholder="Tiêu đề mốc" required><textarea name="x" rows="2" placeholder="Mô tả (không bắt buộc)"></textarea><button class="primary">Lưu mốc thời gian</button></form></details>` : "";
-  const gallery = imgs => imgs.length ? `<div class="gal">${imgs.map(i => `<figure><button type="button" class="zoom" data-zoom aria-label="Phóng to ảnh"><img src="${safeImg(i.url)}" alt="" loading="lazy" draggable="false"></button>${admin ? `<button class="x" data-act="delimg" data-id="${i.id}" data-url="${esc(i.url)}">Xóa ảnh</button>` : ""}</figure>`).join("")}</div>` : "";
+  const gallery = imgs => imgs.length ? `<div class="gal">${imgs.map(i => `<figure><button type="button" class="zoom" data-zoom aria-label="Phóng to ảnh"><img src="${safeImg(i.url)}" alt="${esc(i.caption)}" loading="lazy" draggable="false"></button>${i.caption ? `<figcaption class="meta">${esc(i.caption)}</figcaption>` : ""}${admin ? `<button class="x" data-act="capimg" data-id="${i.id}" data-cap="${esc(i.caption || "")}">Chú thích</button> <button class="x" data-act="delimg" data-id="${i.id}" data-url="${esc(i.url)}">Xóa ảnh</button>` : ""}</figure>`).join("")}</div>` : "";
   const story = s => `<section><h2>${esc(s.title)}</h2><p class="pre">${esc(s.body)}</p>${gallery(s.story_images || [])}${evList(evs.filter(e => e.story_id === s.id))}${evForm(s.id)}
     ${admin ? `<details class="adm"><summary>Sửa câu chuyện và thêm ảnh</summary>${storyForm(s)}<p><button class="x" data-act="delst" data-id="${s.id}">Xóa câu chuyện này</button></p></details>` : ""}</section>`;
   const comments = `<div>${cm.data?.length ? cm.data.map(c => `<div class="comment"><strong>${esc(c.author_name)}</strong> <span class="meta">${new Date(c.created_at).toLocaleDateString("vi-VN")}</span>${admin || c.user_id === session.user.id ? ` <button class="x" data-act="delcm" data-id="${c.id}">Xóa</button>` : ""}<br><span class="pre">${esc(c.body)}</span></div>`).join("") : `<p class="msg">Chưa có bình luận. Hãy là người đầu tiên.</p>`}</div>
@@ -860,6 +864,24 @@ document.addEventListener("click", async ev => {
   const a = b.dataset.act, id = b.dataset.id;
   try {
     if (a === "logout") { await db.auth.signOut(); location.hash = "#/"; return route(); }
+    if (a === "rand") {
+      const d = await ok(db.from("people").select("slug"));
+      if (d.length) location.hash = "#/p/" + encodeURIComponent(d[Math.floor(Math.random() * d.length)].slug);
+      return;
+    }
+    if (a === "capimg") {
+      const c = prompt("Chú thích ảnh (để trống để xóa):", b.dataset.cap || ""); if (c === null) return;
+      await ok(db.from("story_images").update({ caption: c.trim().slice(0, 200) || null }).eq("id", id));
+      return profile(cur.slug);
+    }
+    if (a === "editev") {
+      const d = prompt("Ngày (YYYY-MM-DD):", b.dataset.d); if (d === null) return;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d.trim())) throw new Error("Ngày phải có dạng YYYY-MM-DD");
+      const t = prompt("Tiêu đề:", b.dataset.t); if (t === null || !t.trim()) return;
+      const x = prompt("Mô tả (có thể để trống):", b.dataset.x); if (x === null) return;
+      await ok(db.from("timeline_events").update({ event_date: d.trim(), title: t.trim(), description: x.trim() || null }).eq("id", id));
+      return profile(cur.slug);
+    }
     if (!confirm(a === "delst" ? "Xóa câu chuyện sẽ xóa luôn ảnh và mốc thời gian của nó. Tiếp tục?" : a === "delperson" ? "Xóa toàn bộ hồ sơ, ảnh và nhạc của người này?" : "Bạn chắc chắn muốn xóa?")) return;
     if (a === "delsite") {
       await ok(db.from("site_settings").delete().in("key", ["theme_path", "theme_title"]));
