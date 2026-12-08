@@ -729,16 +729,21 @@ new MutationObserver(wmGuard).observe(document.body, { childList: true });
 setInterval(wmGuard, 4000);
 
 /* ---------- Lớp bảo vệ (hạn chế chụp và sao chép, không thể chặn hoàn toàn) ---------- */
-let awayTmp = false, awayOverride = false;
+let awayTmp = false, awayOverride = false, unfocused = false;
 function shieldSync() {
-  const away = !!session && entered && !awayOverride && (awayTmp || document.hidden);
+  const away = !!session && entered && !awayOverride && (awayTmp || document.hidden || unfocused);
+  if (away) {
+    const m = $("#away"), who = `${myName()} · ${session.user.id.slice(0, 4)}`;
+    if (m.dataset.who !== who) { m.dataset.who = who; m.innerHTML = `<div>🔒 Nội dung đang được ẩn<br><strong>Đang xem: ${esc(myName())}</strong> <span class="meta">(${esc(session.user.id.slice(0, 4))})</span><br><span class="meta">Nhấp vào đây để tiếp tục xem</span></div>`; }
+  }
   document.body.classList.toggle("away", away);
 }
 function hideBriefly(ms = 1500) { awayTmp = true; shieldSync(); setTimeout(() => { awayTmp = false; shieldSync(); }, ms); }
-addEventListener("blur", () => { awayOverride = false; shieldSync(); });
-addEventListener("focus", shieldSync);
+// Cửa sổ mất focus (bấm sang ứng dụng/cửa sổ khác) thì làm mờ ngay; quay lại thì hiện lại
+addEventListener("blur", () => { awayOverride = false; unfocused = true; shieldSync(); });
+addEventListener("focus", () => { unfocused = false; shieldSync(); });
 document.addEventListener("visibilitychange", () => { shieldSync(); if (!document.hidden) idleCheck(); });
-const unaway = () => { awayOverride = true; shieldSync(); window.focus(); };
+const unaway = () => { awayOverride = true; unfocused = false; shieldSync(); window.focus(); };
 $("#away").addEventListener("click", unaway);
 $("#away").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") unaway(); });
 
