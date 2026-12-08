@@ -623,7 +623,7 @@ const bell = (() => {
     paint(); if (panel) draw();
   }
   function draw() {
-    panel.innerHTML = `<div class="nph"><strong>Thông báo</strong>${unread ? '<button type="button" class="x n" data-n="all">Đánh dấu đã đọc hết</button>' : ""}</div>` +
+    panel.innerHTML = `<div class="nph"><strong>Thông báo</strong><a href="#/cai-dat-thong-bao" class="meta">Cài đặt email</a>${unread ? '<button type="button" class="x n" data-n="all">Đánh dấu đã đọc hết</button>' : ""}</div>` +
       (rows.length ? `<ul>${rows.map(n => `<li><button type="button" class="ni${n.read ? "" : " un"}" data-n="${n.id}"><span class="nt"><strong>${esc(n.actor_name || "Ai đó")}</strong> ${NT[n.kind] || ""}${n.people?.name ? ` ở hồ sơ <em>${esc(n.people.name)}</em>` : ""}</span>${n.snippet ? `<span class="meta nsn">${esc(n.snippet)}</span>` : ""}<span class="meta">${ago(n.created_at)}</span></button></li>`).join("")}</ul>` : '<p class="msg" style="padding:6px 10px">Chưa có thông báo nào.</p>');
   }
   function place() {
@@ -659,6 +659,7 @@ const bell = (() => {
   document.addEventListener("keydown", e => { if (e.key === "Escape" && panel) { close(); btn.focus(); } });
   addEventListener("resize", () => { if (panel) place(); });
   document.addEventListener("click", async e => {
+    if (panel && e.target.closest(".np a")) return close();
     const b = e.target.closest(".np [data-n]"); if (!b || !panel) return;
     try {
       const id = b.dataset.n;
@@ -1262,6 +1263,17 @@ document.addEventListener("focusout", e => { if (e.target.classList?.contains("m
 document.addEventListener("focusin", e => { if (e.target.classList?.contains("mt")) loadDir().catch(() => {}); });
 document.addEventListener("click", e => { if (mm.box && !e.target.closest(".mw")) mmClose(); });
 
+/* ---------- Cài đặt email thông báo ---------- */
+async function notifPage() {
+  const r = await db.from("notification_prefs").select("email_enabled").eq("user_id", session.user.id).maybeSingle();
+  if (r.error) return show(`<p><a href="#/">← Quay lại</a></p><h1>Email thông báo</h1><p class="msg">Chưa dùng được tính năng này. Hãy chạy supabase-v8.sql.</p>`);
+  const on = r.data ? r.data.email_enabled : true;
+  await show(`<p><a href="#/">← Quay lại</a></p><h1>Email thông báo</h1>
+    <p class="msg">Khi có người trả lời bình luận hoặc nhắc tên bạn, ngoài chuông 🔔 bạn còn có thể nhận email gửi tới <strong>${esc(session.user.email || "")}</strong>. Email chỉ báo có hoạt động mới và đường dẫn để mở trang, không chứa nội dung bình luận.</p>
+    <form class="cm" data-form="notifprefs"><label class="chk"><input type="checkbox" name="on" ${on ? "checked" : ""}> Gửi email cho tôi khi có người trả lời hoặc nhắc tên tôi</label>
+    <button class="primary">Lưu cài đặt</button><span class="msg" id="fm"></span></form>`);
+}
+
 /* ---------- Tường trích dẫn ---------- */
 const quoteActs = q => admin
   ? ` <button class="x n" type="button" data-act="qedit" data-id="${q.id}" data-b="${esc(q.body)}" data-d="${esc(q.said_on || "")}" data-p="${q.person_id || cur?.id || ""}">Sửa</button> <button class="x ok" type="button" data-act="qok" data-id="${q.id}" data-v="${q.approved ? "0" : "1"}">${q.approved ? "Bỏ duyệt" : "Duyệt"}</button> <button class="x" type="button" data-act="qdel" data-id="${q.id}">Xóa</button>`
@@ -1707,6 +1719,10 @@ const forms = {
     toast(admin ? "Đã đăng trích dẫn." : "Đã gửi. Trích dẫn sẽ hiển thị sau khi quản trị viên duyệt.");
     await quotesRefresh();
   },
+  async notifprefs(f) {
+    await ok(db.from("notification_prefs").upsert({ user_id: session.user.id, email_enabled: f.elements.on.checked, updated_at: new Date().toISOString() }));
+    $("#fm").textContent = f.elements.on.checked ? "Đã bật email thông báo." : "Đã tắt email thông báo.";
+  },
   async quoteedit(f) {
     const v = f.elements;
     await ok(db.from("quotes").update({ person_id: v.p.value, body: v.b.value.trim(), said_on: v.d.value || null }).eq("id", f.dataset.id));
@@ -1886,6 +1902,7 @@ async function doRoute() {
     if (h === "#/thong-ke") return await statsPage();
     if (h === "#/dong-thoi-gian") return await timelinePage();
     if (h === "#/trich-dan") return await quotesPage();
+    if (h === "#/cai-dat-thong-bao") return await notifPage();
     if (h === "#/so-do") return await graphPage();
     if ((m = h.match(/^#\/p\/([^/]+)(?:\/(c-)?([0-9a-f-]{36}))?$/))) return await profile(decodeURIComponent(m[1]), m[2] ? undefined : m[3], m[2] ? m[3] : undefined);
     await home();
