@@ -4,8 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a0a0c">
-<meta name="color-scheme" content="dark light">
-<script>(function(){try{var t=localStorage.getItem("nyc_theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t;document.querySelector('meta[name="theme-color"]').content=t==="light"?"#f6f3ec":"#0a0a0c"}catch(e){}})()</script>
+<meta name="color-scheme" content="dark">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -20,7 +19,6 @@
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,700&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0a0a0c;--card:#131317;--ink:#ebe8e1;--mute:#9a9aa4;--line:rgba(255,255,255,.09);--link:#d4b483;--box:#111115;--on-link:#0a0a0c;--bad:#ff8a80;--ok:#8fd19e;--glow:rgba(212,180,131,.16);--field:#0e0e12;--raise:#1b1b21;--chip:#121217;--ph:#86868f;--c1:#16161b;--c2:#111115;--i1:#17171c;--i2:#101014;--hdr:rgba(10,10,12,.72);--float:rgba(19,19,23,.84);--sh:#000;--p1:#e2c595;--p2:#c9a96a;--aur1:rgba(212,180,131,.10);--aur2:rgba(120,110,160,.11);--thumb:#2a2a31;--sk1:#131317;--sk2:#1c1c22;--gate:#050507;--wm:rgba(235,232,225,.085);--wm-s:rgba(0,0,0,.18);--k-ban_than:#d4b483;--k-gia_dinh:#6fcf97;--k-nguoi_yeu:#ff7a9c;--k-nguoi_cu:#9a9aa4;--k-dong_nghiep:#6cb2ff;--k-ban_hoc:#b99aff;--k-khac:#c8c8c8}
-:root[data-theme=light]{color-scheme:light;--bg:#f6f3ec;--card:#ffffff;--ink:#1d1b17;--mute:#5a564e;--line:rgba(40,30,10,.16);--link:#7a5618;--box:#ffffff;--on-link:#ffffff;--bad:#b3261e;--ok:#2e7d46;--glow:rgba(122,86,24,.2);--field:#ffffff;--raise:#ece7db;--chip:#ffffff;--ph:#6f685d;--c1:#ffffff;--c2:#fbf8f1;--i1:#ffffff;--i2:#faf7f0;--hdr:rgba(246,243,236,.82);--float:rgba(255,255,255,.92);--sh:rgba(60,40,10,.32);--p1:#93692a;--p2:#7a5618;--aur1:rgba(160,120,40,.10);--aur2:rgba(120,110,160,.10);--thumb:#c9c2b2;--sk1:#ebe6da;--sk2:#f4f0e6;--gate:#f6f3ec;--wm:rgba(29,27,23,.075);--wm-s:rgba(255,255,255,.35);--k-ban_than:#8a6414;--k-gia_dinh:#2d7a4a;--k-nguoi_yeu:#c2305a;--k-nguoi_cu:#6d6d78;--k-dong_nghiep:#2a6bb5;--k-ban_hoc:#7a4bb5;--k-khac:#6f6a63}
 *{box-sizing:border-box}
 ::selection{background:var(--link);color:var(--on-link)}
 html{scrollbar-color:var(--thumb) var(--bg)}
@@ -274,8 +272,7 @@ a.mn:hover{text-decoration:underline}
 <header id="hdr"><div class="wrap"><a class="logo" href="#/">EXpedia</a>
   <div class="hr"><nav class="nav" id="nav"></nav>
     <button class="ib txt" id="inst" type="button" hidden>⤓ Cài ứng dụng</button>
-    <span id="bellbox" hidden><button class="ib" id="bellbtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Thông báo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="bdg" id="bellbdg" hidden></span></button></span>
-    <button class="ib" id="theme" type="button" aria-label="Đổi giao diện sáng/tối"></button></div></div></header>
+    <span id="bellbox" hidden><button class="ib" id="bellbtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Thông báo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="bdg" id="bellbdg" hidden></span></button></span></div></div></header>
 <main class="wrap" id="app"><div class="sk"></div><div class="sk"></div><div class="sk"></div></main>
 
 <div class="music" id="music" role="group" aria-label="Nhạc nền">
@@ -366,43 +363,19 @@ const friendly = e => {
   return m;
 };
 
-/* ---------- Giao diện sáng / tối ---------- */
-const THEME_BG = { dark: "#0a0a0c", light: "#f6f3ec" };
+/* ---------- Màu chủ đạo của hồ sơ ---------- */
+const BG = "#0a0a0c";
 const lum = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
 const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
 const mixHex = (a, b, t) => "#" + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, "0")).join("");
-// Màu chủ đạo của hồ sơ do admin chọn: tự chỉnh đậm/nhạt cho đủ độ tương phản (4.5:1) với nền của giao diện hiện tại
+// Màu do admin chọn được làm sáng lên cho đủ độ tương phản (4.5:1) với nền tối
 function fitAccent(hex) {
-  const t = document.documentElement.dataset.theme === "light" ? "light" : "dark", bg = THEME_BG[t], to = t === "light" ? "#000000" : "#ffffff";
-  for (let k = 0; k <= 20; k++) { const c = mixHex(hex, to, k / 20); if (contrast(c, bg) >= 4.5) return c; }
-  return to;
+  for (let k = 0; k <= 20; k++) { const c = mixHex(hex, "#ffffff", k / 20); if (contrast(c, BG) >= 4.5) return c; }
+  return "#ffffff";
 }
 function accentSync() {
   document.querySelectorAll("[data-acc]").forEach(el => { const a = fitAccent(el.dataset.acc); el.style.setProperty("--link", a); el.style.setProperty("--glow", a + "2e"); });
 }
-const theme = (() => {
-  const mq = matchMedia("(prefers-color-scheme: light)"), btn = $("#theme");
-  const SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>';
-  const MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>';
-  let mem = null;   // phòng khi trình duyệt chặn localStorage
-  const saved = () => { const v = store.get("nyc_theme") || mem; return v === "light" || v === "dark" ? v : null; };
-  const cur = () => saved() || (mq.matches ? "light" : "dark");
-  function apply() {
-    const t = cur();
-    document.documentElement.dataset.theme = t;
-    document.querySelector('meta[name="theme-color"]').setAttribute("content", THEME_BG[t]);
-    btn.innerHTML = t === "light" ? MOON : SUN;
-    const lbl = t === "light" ? "Chuyển sang giao diện tối" : "Chuyển sang giao diện sáng";
-    btn.setAttribute("aria-label", lbl); btn.title = lbl;
-    accentSync(); wmSync();
-  }
-  btn.addEventListener("click", () => { mem = cur() === "light" ? "dark" : "light"; store.set("nyc_theme", mem); apply(); });
-  // Chưa chọn thủ công thì đi theo cài đặt của hệ điều hành, kể cả khi hệ điều hành đổi giữa chừng
-  mq.addEventListener ? mq.addEventListener("change", apply) : mq.addListener(apply);
-  addEventListener("storage", e => { if (e.key === "nyc_theme") apply(); });
-  apply();
-  return { cur, apply };
-})();
 
 /* ---------- Ảnh riêng tư: link tạm hết hạn sau 1 giờ ---------- */
 const signed = new Map();
