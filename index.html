@@ -1060,7 +1060,22 @@ async function loadDir(force) {
 const CM_SEL = "id,user_id,author_name,body,created_at,parent_id,comment_reactions(user_id,emoji)";
 const CM_OLD = "id,user_id,author_name,body,created_at";
 const TOKEN = /@\[([^\]]{1,40})\]\((u|p):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\)/;
-let cmRows = [];
+let cmRows = [], cmLimit = 20, cmTotal = 0;
+const CM_PAGE = 20;
+// Lấy một trang bình luận gốc (mới nhất trước) rồi lấy mọi câu trả lời của chúng, từng tầng một
+async function fetchComments(pid, limit) {
+  let q = db.from("comments").select(CM_SEL, { count: "exact" }).eq("person_id", pid).is("deleted_at", null).is("parent_id", null).order("created_at", { ascending: false });
+  if (isFinite(limit)) q = q.range(0, limit - 1);
+  const r = await q;
+  if (r.error) return r;
+  const all = [...r.data]; let ids = r.data.map(x => x.id);
+  for (let depth = 0; ids.length && depth < 20; depth++) {
+    const k = await db.from("comments").select(CM_SEL).eq("person_id", pid).is("deleted_at", null).in("parent_id", ids);
+    if (k.error) break;
+    all.push(...k.data); ids = k.data.map(x => x.id);
+  }
+  return { data: all, total: r.count ?? r.data.length, error: null };
+}
 
 function cmHtml(body) {
   const people = new Map(dir.people.map(p => [p.id, p]));
@@ -1121,7 +1136,9 @@ function cmItem(c, by, reply) {
 function cmList() {
   if (!cmRows.length) return `<p class="msg">Chưa có bình luận. Hãy là người đầu tiên.</p>`;
   const { roots, kids, by } = cmTree(cmRows);
-  return roots.map(c => `<div class="thread">${cmItem(c, by, false)}${(kids.get(c.id) || []).map(k => cmItem(k, by, true)).join("")}</div>`).join("");
+  const left = cmTotal - cmRows.filter(c => !c.parent_id).length;
+  return roots.map(c => `<div class="thread">${cmItem(c, by, false)}${(kids.get(c.id) || []).map(k => cmItem(k, by, true)).join("")}</div>`).join("") +
+    (left > 0 ? `<p><button type="button" data-act="cmmore">Xem thêm bình luận cũ hơn (còn ${left})</button></p>` : "");
 }
 const cmForm = (o = {}) => `<form class="cm cmf" data-form="${o.form || "comment"}" ${o.parent ? `data-parent="${o.parent}"` : ""} ${o.id ? `data-id="${o.id}"` : ""}>
   <div class="mw"><textarea class="mt" name="b" rows="${o.rows || 3}" placeholder="${esc(o.ph || "Viết bình luận. Gõ @ để nhắc tên")}" maxlength="1000" required>${esc(o.text || "")}</textarea></div>
@@ -1141,9 +1158,10 @@ function renderComments() {
 async function reloadComments() {
   if (!document.getElementById("cmbox") || !cur) return;
   const pid = cur.id;
-  const r = await db.from("comments").select(CM_SEL).eq("person_id", pid).is("deleted_at", null).order("created_at", { ascending: false });
+  let r = await fetchComments(pid, cmLimit);
+  if (r.error) { r = await db.from("comments").select(CM_OLD).eq("person_id", pid).is("deleted_at", null).order("created_at", { ascending: false }); r.total = (r.data || []).length; }
   if (r.error || cur?.id !== pid) return;
-  cmRows = r.data || []; renderComments();
+  cmRows = r.data || []; cmTotal = r.total; renderComments();
 }
 function openSlot(id, mode) {
   document.querySelectorAll("#cmbox .slot").forEach(x => x.innerHTML = "");
@@ -1246,7 +1264,7 @@ document.addEventListener("click", e => { if (mm.box && !e.target.closest(".mw")
 
 /* ---------- Tường trích dẫn ---------- */
 const quoteActs = q => admin
-  ? ` <button class="x ok" type="button" data-act="qok" data-id="${q.id}" data-v="${q.approved ? "0" : "1"}">${q.approved ? "Bỏ duyệt" : "Duyệt"}</button> <button class="x" type="button" data-act="qdel" data-id="${q.id}">Xóa</button>`
+  ? ` <button class="x n" type="button" data-act="qedit" data-id="${q.id}" data-b="${esc(q.body)}" data-d="${esc(q.said_on || "")}" data-p="${q.person_id || cur?.id || ""}">Sửa</button> <button class="x ok" type="button" data-act="qok" data-id="${q.id}" data-v="${q.approved ? "0" : "1"}">${q.approved ? "Bỏ duyệt" : "Duyệt"}</button> <button class="x" type="button" data-act="qdel" data-id="${q.id}">Xóa</button>`
   : (!q.approved && q.submitted_by === session?.user?.id ? ` <button class="x" type="button" data-act="qwd" data-id="${q.id}">Rút lại</button>` : "");
 const quoteItem = (q, who) => `<figure class="q${q.approved ? "" : " pend"}" id="q-${q.id}"><blockquote>“${esc(q.body)}”</blockquote><figcaption class="meta">${who ? `— ${who}` : ""}${q.said_on ? `${who ? " · " : ""}${fdate(q.said_on)}` : ""} · gửi bởi ${esc(q.submitter_name || "–")}${q.approved ? "" : ' <span class="tag former">Chờ duyệt</span>'}${quoteActs(q)}</figcaption></figure>`;
 const quoteForm = (people) => `<form class="cm" data-form="quote">
@@ -1399,6 +1417,7 @@ async function profile(slug, sid, cid) {
   stopRt();
   const { data: p } = await db.from("people").select("*").eq("slug", slug).maybeSingle();
   if (!p) { music.setTrack(null); return show(`<p>Không tìm thấy hồ sơ. <a href="#/">Quay lại danh sách "bạn bè"</a></p>`); }
+  if (cur?.id !== p.id) cmLimit = CM_PAGE;   // sang hồ sơ khác thì về trang đầu; làm mới cùng hồ sơ thì giữ số bình luận đã mở
   cur = p;
   music.setTrack(p.theme_song ? { path: p.theme_song, title: p.theme_title || `Nhạc của ${p.name}` } : null);
   const [jobs, events, rx, st, cm, pv, tg, qt, lk] = await Promise.all([
@@ -1406,16 +1425,16 @@ async function profile(slug, sid, cid) {
     db.from("timeline_events").select("*").eq("person_id", p.id).is("deleted_at", null).order("event_date"),
     db.from("reaction_counts").select("emoji,count").eq("person_id", p.id),
     db.from("stories").select("*, story_images(id,url,caption)").eq("person_id", p.id).is("deleted_at", null).is("story_images.deleted_at", null).order("pinned", { ascending: false }).order("created_at"),
-    db.from("comments").select(CM_SEL).eq("person_id", p.id).is("deleted_at", null).order("created_at", { ascending: false }),
+    fetchComments(p.id, cmLimit),
     admin ? db.from("people_private").select("address").eq("person_id", p.id).maybeSingle() : { data: null },
     db.from("people_tags").select("tags(id,name)").eq("person_id", p.id),
-    db.from("quotes").select("id,body,said_on,submitted_by,submitter_name,approved,created_at").eq("person_id", p.id).is("deleted_at", null).order("said_on", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }),
+    db.from("quotes").select("id,body,said_on,submitted_by,submitter_name,approved,created_at,person_id").eq("person_id", p.id).is("deleted_at", null).order("said_on", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }),
     db.from("links").select("person_a,person_b,kind").or(`person_a.eq.${p.id},person_b.eq.${p.id}`),
     loadDir().catch(() => dir)
   ]);
   let cmr = cm;   // chưa chạy supabase-v7.sql thì vẫn đọc được bình luận theo cách cũ
-  if (cm.error) cmr = await db.from("comments").select(CM_OLD).eq("person_id", p.id).is("deleted_at", null).order("created_at", { ascending: false });
-  cmRows = cmr.data || [];
+  if (cm.error) { cmr = await db.from("comments").select(CM_OLD).eq("person_id", p.id).is("deleted_at", null).order("created_at", { ascending: false }); cmr.total = (cmr.data || []).length; }
+  cmRows = cmr.data || []; cmTotal = cmr.total ?? cmRows.length;
   await sign([p.photo_url, ...(st.data || []).flatMap(s => (s.story_images || []).map(i => i.url))]);
   const evs = events.data || [], counts = Object.fromEntries((rx.data || []).map(r => [r.emoji, Number(r.count)]));
   const former = p.status === "former";
@@ -1473,7 +1492,10 @@ async function profile(slug, sid, cid) {
 
   accentSync();
   if (sid) document.getElementById("st-" + sid)?.scrollIntoView();
-  if (cid) focusComment(cid);
+  if (cid) {
+    if (!document.getElementById("cm-" + cid) && cmTotal > cmRows.filter(c => !c.parent_id).length) { cmLimit = Infinity; await reloadComments(); }
+    focusComment(cid);
+  }
   if (location.hash.startsWith("#/p/")) {
     stopRt();
     let tm = 0;
@@ -1685,6 +1707,12 @@ const forms = {
     toast(admin ? "Đã đăng trích dẫn." : "Đã gửi. Trích dẫn sẽ hiển thị sau khi quản trị viên duyệt.");
     await quotesRefresh();
   },
+  async quoteedit(f) {
+    const v = f.elements;
+    await ok(db.from("quotes").update({ person_id: v.p.value, body: v.b.value.trim(), said_on: v.d.value || null }).eq("id", f.dataset.id));
+    toast("Đã lưu trích dẫn.");
+    await quotesRefresh();
+  },
   async link(f) {
     const v = f.elements;
     if (v.a.value === v.b.value) throw new Error("Hãy chọn hai người khác nhau.");
@@ -1732,10 +1760,18 @@ document.addEventListener("click", async ev => {
     }
     if (a === "editcm") return openSlot(id, "edit");
     if (a === "reply") return openSlot(id, "reply");
+    if (a === "cmmore") { cmLimit += CM_PAGE; b.disabled = true; return await reloadComments(); }
     if (a === "cmcancel") { b.closest(".slot").innerHTML = ""; return; }
     if (a === "cmrx") return await toggleRx(id, b.dataset.e);
     if (a === "voice") return await voice.toggle(b);
     if (a === "gmode") { store.set("nyc_graph", b.dataset.m); gState.mode = b.dataset.m; b.parentElement.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); return drawGraph(); }
+    if (a === "qedit") {
+      const fig = b.closest(".q"), ppl = [...dir.people].sort((x, y) => vi.compare(x.name, y.name));
+      fig.innerHTML = `<form class="cm" data-form="quoteedit" data-id="${id}"><select name="p" required aria-label="Người nói">${ppl.map(p => `<option value="${p.id}" ${p.id === b.dataset.p ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select><textarea name="b" rows="3" maxlength="500" required>${esc(b.dataset.b)}</textarea><label class="meta">Ngày nói (không bắt buộc)<input type="date" name="d" value="${esc(b.dataset.d)}"></label><div class="row"><button class="primary">Lưu thay đổi</button><button type="button" data-act="qcancel">Hủy</button></div></form>`;
+      fig.querySelector("textarea").focus();
+      return;
+    }
+    if (a === "qcancel") return quotesRefresh();
     if (a === "qok") { await ok(db.from("quotes").update({ approved: b.dataset.v === "1" }).eq("id", id)); toast(b.dataset.v === "1" ? "Đã duyệt trích dẫn." : "Đã bỏ duyệt."); return quotesRefresh(); }
     if (a === "qdel") {
       await ok(db.from("quotes").update({ deleted_at: new Date().toISOString() }).eq("id", id));
