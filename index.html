@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0a0a0c">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="referrer" content="no-referrer">
-<title>NYCkipedia</title>
+<title>EXpedia</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,700&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -168,7 +168,7 @@ body.away > :not(.awaymsg):not(#wm){filter:blur(24px) brightness(.5)}
 <body>
 <div class="aurora" aria-hidden="true"></div>
 <div class="glow" id="glow" aria-hidden="true"></div>
-<header id="hdr"><div class="wrap"><a class="logo" href="#/">NYCkipedia</a><nav class="nav" id="nav"></nav></div></header>
+<header id="hdr"><div class="wrap"><a class="logo" href="#/">EXpedia</a><nav class="nav" id="nav"></nav></div></header>
 <main class="wrap" id="app"><div class="sk"></div><div class="sk"></div><div class="sk"></div></main>
 
 <div class="music" id="music" role="group" aria-label="Nhạc nền">
@@ -183,7 +183,7 @@ body.away > :not(.awaymsg):not(#wm){filter:blur(24px) brightness(.5)}
 <div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gt">
   <div>
     <div class="gem" aria-hidden="true">◆</div>
-    <h1 id="gt">NYCkipedia</h1>
+    <h1 id="gt">EXpedia</h1>
     <p class="gsub">Chỉ dành cho thành viên</p>
     <button class="primary" id="enter" type="button">Bước vào</button>
   </div>
@@ -776,7 +776,7 @@ async function profile(slug, sid) {
      <form class="cm" data-form="comment"><textarea name="b" rows="3" placeholder="Viết bình luận" maxlength="1000" required></textarea><button class="primary">Gửi bình luận</button></form>`;
 
   const acc = /^#[0-9a-f]{6}$/i.test(p.accent || "") ? ` style="--link:${p.accent};--glow:${p.accent}29"` : "";
-  document.title = p.name + " – NYCkipedia";
+  document.title = p.name + " – EXpedia";
   await show(`
     <p><a href="#/">← Tất cả "bạn bè"</a>${admin ? ` · <a href="#/edit/${encodeURIComponent(p.slug)}">Sửa hồ sơ</a>` : ""}</p>
     <h1>${esc(p.name)}</h1>
@@ -1014,7 +1014,7 @@ document.addEventListener("click", async ev => {
       const out = {};
       for (const t of ["people", "people_private", "jobs", "timeline_events", "stories", "story_images", "comments", "reaction_counts", "profiles", "site_settings", "tags", "people_tags", "audit_log"]) out[t] = await ok(db.from(t).select("*"));
       const u = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: "application/json" })), l = document.createElement("a");
-      l.href = u; l.download = "nyckipedia-" + new Date().toISOString().slice(0, 10) + ".json"; l.click();
+      l.href = u; l.download = "EXpedia-" + new Date().toISOString().slice(0, 10) + ".json"; l.click();
       setTimeout(() => URL.revokeObjectURL(u), 5000);
       return;
     }
@@ -1082,7 +1082,7 @@ async function doRoute() {
   try {
     await refreshAuth();
     const h = location.hash; let m;
-    document.title = "NYCkipedia";
+    document.title = "EXpedia";
     // Tường đăng nhập: chưa đăng nhập thì chỉ thấy màn hình đăng nhập, không truy vấn gì cả
     if (!session) {
       if (h && h !== "#/" && h !== "#/login") want = h;
