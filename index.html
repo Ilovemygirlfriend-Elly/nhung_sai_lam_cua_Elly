@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0a0a0c">
+<meta name="theme-color" content="#0b0a14">
 <meta name="color-scheme" content="dark">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -328,6 +328,52 @@ button[data-mini=new].qa,.filters button[data-mini=new]{border-radius:99px;paddi
 .filters button[data-mini=new]:hover{transform:translateY(-2px);background:color-mix(in srgb,var(--link) 16%,transparent);box-shadow:0 10px 26px -12px var(--link)}
 .list a[data-mini]::after{content:"⚡";margin-left:auto;font-size:.9rem;opacity:.55;transition:transform .3s,opacity .3s}
 .list a[data-mini]:hover::after{opacity:1;transform:scale(1.35) rotate(-10deg)}
+
+/* ===== Giao diện mới: tươi, nhiều màu, chuyển động ===== */
+:root{--bg:#0b0a14;--card:#16152b;--ink:#f4f1ff;--mute:#a9a5c8;--line:rgba(255,255,255,.1);--link:#ff9ec7;--box:#121126;--on-link:#14102a;--glow:rgba(255,158,199,.22);--field:#100f20;--raise:#201e3d;--chip:#181634;--c1:#1c1a38;--c2:#14132a;--i1:#1c1a38;--i2:#13122a;--hdr:rgba(11,10,20,.72);--float:rgba(22,21,43,.85);--p1:#ff9ec7;--p2:#8f7cff;--aur1:rgba(255,120,190,.17);--aur2:rgba(110,120,255,.2);--thumb:#34315c;--sk1:#16152b;--sk2:#201e3d;--gate:#07060f;--k-ban_than:#ffc66b;--k-nguoi_yeu:#ff7aa8;--k-ban_hoc:#b39bff}
+meta[name=theme-color]{color:#0b0a14}
+body{background:radial-gradient(800px 480px at 88% -8%,var(--aur1),transparent 60%),radial-gradient(700px 440px at -8% 105%,var(--aur2),transparent 60%),radial-gradient(500px 360px at 50% 55%,rgba(108,212,255,.06),transparent 70%),var(--bg);background-attachment:fixed}
+@keyframes lg{to{background-position:300% 0}}
+.logo,main h1,.gate h1{background:linear-gradient(90deg,#ff9ec7,#ffd08a,#8f7cff,#6cd4ff,#ff9ec7);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:lg 9s linear infinite}
+.logo::before{-webkit-text-fill-color:var(--link);text-shadow:0 0 16px var(--link)}
+.gate h1{animation:gMark 1.7s .3s cubic-bezier(.2,.7,.2,1) both,lg 9s linear infinite}
+header{border-bottom:1px solid transparent;border-image:linear-gradient(90deg,transparent,rgba(255,158,199,.4),rgba(143,124,255,.4),transparent) 1}
+.nav a,.nav button{padding:6px 13px;border-radius:99px;border:1px solid transparent;background:transparent;color:var(--mute);font-size:.86rem;transition:all .25s}
+.nav a:hover,.nav button:hover{color:var(--ink);background:color-mix(in srgb,var(--link) 13%,transparent);border-color:color-mix(in srgb,var(--link) 35%,transparent);transform:translateY(-1px)}
+h2::after{width:84px;height:2px;background:linear-gradient(90deg,var(--link),#8f7cff);box-shadow:0 0 14px var(--link)}
+button.primary{background:linear-gradient(135deg,var(--p1),var(--p2));border-radius:99px;padding:10px 22px;box-shadow:0 12px 28px -10px var(--p2);transition:transform .2s,box-shadow .2s,filter .2s}
+button.primary:hover{transform:translateY(-2px);box-shadow:0 18px 34px -10px var(--p2)}
+button.primary:active{transform:scale(.96)}
+.filters input,.filters select{border-radius:99px;padding:11px 18px;background:color-mix(in srgb,var(--field) 80%,transparent);backdrop-filter:blur(6px)}
+.list{grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:14px}
+.list li a{--cc:#ff9ec7;position:relative;overflow:hidden;border-radius:20px;padding:16px;background:linear-gradient(160deg,color-mix(in srgb,var(--cc) 9%,var(--c1)),var(--c2))}
+.list li:nth-child(5n+2) a{--cc:#8f7cff}.list li:nth-child(5n+3) a{--cc:#6cd4ff}.list li:nth-child(5n+4) a{--cc:#7be0a8}.list li:nth-child(5n+5) a{--cc:#ffc66b}
+.list li a::before{content:"";position:absolute;width:140px;height:140px;right:-50px;top:-60px;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--cc) 35%,transparent),transparent);transition:transform .5s;pointer-events:none}
+.list li a:hover::before{transform:scale(1.6)}
+.list li a:hover{border-color:color-mix(in srgb,var(--cc) 65%,transparent);transform:translateY(-4px) scale(1.01);box-shadow:0 22px 44px -22px var(--cc)}
+.list li a strong{font-size:1.04rem}
+.avatar{width:60px;height:60px;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--cc,var(--link)),0 0 20px -2px var(--cc,var(--link));transition:transform .35s cubic-bezier(.2,.9,.3,1.4)}
+.list a:hover .avatar{transform:scale(1.1) rotate(-4deg)}
+span.avatar{background:linear-gradient(135deg,color-mix(in srgb,var(--cc,var(--link)) 55%,#1b1a36),var(--raise));color:#fff}
+.infobox{border-radius:22px;background:linear-gradient(180deg,var(--i1),var(--i2));border:1px solid color-mix(in srgb,var(--link) 28%,transparent);box-shadow:0 30px 60px -34px #000,0 0 60px -30px var(--link)}
+.infobox img{border-radius:16px}
+.tag{padding:2px 12px;background:color-mix(in srgb,var(--link) 12%,transparent)}
+.q{border-radius:16px;border-left:3px solid transparent;border-image:linear-gradient(180deg,var(--link),#8f7cff) 1;border-image-slice:1}
+.reactions button{transition:transform .2s cubic-bezier(.2,.9,.3,1.5),box-shadow .2s}
+.reactions button:hover{transform:translateY(-4px) scale(1.12)}
+.gal .zoom{border-radius:16px}
+.gal .zoom:hover{border-color:var(--link);box-shadow:0 14px 30px -14px var(--link)}
+ol.tl::before{background:linear-gradient(180deg,var(--link),#8f7cff)}
+ol.tl li::before{background:linear-gradient(135deg,var(--link),#8f7cff)}
+.comment{border-radius:12px;transition:background .25s}
+.comment:hover{background:color-mix(in srgb,var(--link) 4%,transparent)}
+.music{border-radius:99px;border:1px solid color-mix(in srgb,var(--link) 30%,transparent);box-shadow:0 18px 40px -16px #000,0 0 30px -12px var(--link)}
+.music .pp,.vp .pp{background:linear-gradient(135deg,var(--p1),var(--p2))}
+.eq i{background:linear-gradient(var(--link),#8f7cff)}
+.seg button[aria-pressed=true]{background:linear-gradient(135deg,var(--p1),var(--p2))}
+.gate button{background:linear-gradient(135deg,var(--p1),var(--p2));color:var(--on-link);border:0;font-weight:600;box-shadow:0 0 40px -6px var(--p2)}
+.hit,.adm{border-radius:16px}
+.hit:hover{box-shadow:0 14px 30px -16px var(--link);transform:translateY(-2px);transition:all .25s}
 </style>
 </head>
 <body>
