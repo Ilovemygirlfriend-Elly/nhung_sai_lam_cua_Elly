@@ -374,6 +374,28 @@ ol.tl li::before{background:linear-gradient(135deg,var(--link),#8f7cff)}
 .gate button{background:linear-gradient(135deg,var(--p1),var(--p2));color:var(--on-link);border:0;font-weight:600;box-shadow:0 0 40px -6px var(--p2)}
 .hit,.adm{border-radius:16px}
 .hit:hover{box-shadow:0 14px 30px -16px var(--link);transform:translateY(-2px);transition:all .25s}
+
+/* ===== Cài đặt ===== */
+html{font-size:calc(100%*var(--fs,1))}body{font-size:calc(16px*var(--fs,1))}
+html.calm *,html.calm *::before,html.calm *::after{animation:none!important;transition:none!important}
+html.calm .rv{opacity:1;transform:none}
+html.nofx .aurora,html.nofx .glow{display:none}
+html.one .list{grid-template-columns:1fr}
+.sg{border:1px solid var(--line);border-radius:18px;padding:16px 20px;margin:14px 0;background:linear-gradient(180deg,var(--c1),var(--c2))}
+.sg h3{margin:0 0 4px;font:600 1.05rem Newsreader,serif}.sg p{margin:0 0 12px}
+.sw{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.sw label,.opts label{position:relative;cursor:pointer}
+.sw input[type=radio],.opts input{position:absolute;opacity:0;width:1px;height:1px}
+.sw label span{display:block;width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--a),var(--b));box-shadow:0 0 0 2px var(--bg);transition:transform .2s,box-shadow .2s}
+.sw label span:hover{transform:scale(1.1)}
+.sw input:checked+span{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink),0 0 18px var(--a);transform:scale(1.1)}
+.sw input:focus-visible+span,.opts input:focus-visible+span{outline:2px solid var(--link);outline-offset:3px}
+.sw input[type=color]{width:44px;height:44px;padding:2px;border-radius:50%;cursor:pointer}
+.opts{display:flex;gap:8px;flex-wrap:wrap}
+.opts span{display:block;padding:7px 16px;border:1px solid var(--line);border-radius:99px;transition:all .2s}
+.opts input:checked+span{background:var(--link);color:var(--on-link);border-color:transparent;font-weight:600}
+.sg .chk{padding:6px 0}
+.links{display:flex;gap:10px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -1024,7 +1046,7 @@ async function refreshAuth() {
   admin = false;
   if (session) { if (adminUid !== session.user.id) { adminVal = !!(await db.from("admins").select("user_id").eq("user_id", session.user.id).maybeSingle()).data; adminUid = session.user.id; } admin = adminVal; }
   $("#nav").innerHTML = session
-    ? `<span class="meta">Xin chào, ${esc(myName())}</span>${admin ? '<a href="#/new">+ Thêm bạn</a><button data-mini="new">⚡ Thêm nhanh</button><a href="#/nhac">Nhạc nền</a><a href="#/nhat-ky">Nhật ký</a>' : ""}<a href="#/dong-thoi-gian">Dòng thời gian</a><a href="#/thong-ke">Thống kê</a><a href="#/trich-dan">Trích dẫn${admin ? '<span class="bdg" id="qb" hidden></span>' : ""}</a><a href="#/so-do">Sơ đồ</a>${admin ? '<button data-act="backup">Sao lưu</button>' : ""}<button data-act="rand">🎲 Ngẫu nhiên</button><a href="#/doi-mat-khau">Đổi mật khẩu</a><button data-act="logout">Đăng xuất</button>`
+    ? `<span class="meta">Xin chào, ${esc(myName())}</span>${admin ? '<a href="#/new">+ Thêm bạn</a><button data-mini="new">⚡ Thêm nhanh</button><a href="#/nhac">Nhạc nền</a><a href="#/nhat-ky">Nhật ký</a>' : ""}<a href="#/dong-thoi-gian">Dòng thời gian</a><a href="#/thong-ke">Thống kê</a><a href="#/trich-dan">Trích dẫn${admin ? '<span class="bdg" id="qb" hidden></span>' : ""}</a><a href="#/so-do">Sơ đồ</a>${admin ? '<button data-act="backup">Sao lưu</button>' : ""}<button data-act="rand">🎲 Ngẫu nhiên</button><a href="#/cai-dat">⚙️ Cài đặt</a><a href="#/doi-mat-khau">Đổi mật khẩu</a><button data-act="logout">Đăng xuất</button>`
     : "";
   wmSync();
   if (session) { bump(); music.initSite(session.user.id); bell.start(session.user.id); if (admin) { paintPend(); loadPending(); } }
@@ -2118,6 +2140,50 @@ document.addEventListener("change", ev => {
   i.closest("form").querySelector(".pv").innerHTML = `<img class="avatar" src="${miniBlob}" alt="">`;
 });
 
+/* ---------- Cài đặt giao diện (lưu trên thiết bị này) ---------- */
+const PRESETS = { rose: ["#ff9ec7", "#8f7cff"], gold: ["#e2c595", "#c9a96a"], sea: ["#6cd4ff", "#5b8cff"], mint: ["#7be0a8", "#3bb89a"], sun: ["#ffc66b", "#ff7a59"] };
+const PNAME = { rose: "Hồng tím", gold: "Vàng cổ điển", sea: "Xanh biển", mint: "Xanh bạc hà", sun: "Cam nắng" };
+const PREFS0 = { c: "rose", cc: "#ff9ec7", fs: 1, calm: false, bgfx: true, one: false };
+let prefs = { ...PREFS0 };
+try { Object.assign(prefs, JSON.parse(store.get("expedia_prefs") || "{}")); } catch {}
+function applyPrefs() {
+  const r = document.documentElement; let a, b;
+  if (prefs.c === "custom") { a = fitAccent(prefs.cc); b = mixHex(a, "#8f7cff", .55); } else [a, b] = PRESETS[prefs.c] || PRESETS.rose;
+  const set = (k, v) => r.style.setProperty(k, v);
+  set("--link", a); set("--p1", a); set("--p2", b); set("--glow", a + "38"); set("--aur1", a + "29"); set("--aur2", b + "30"); set("--fs", prefs.fs);
+  r.classList.toggle("calm", !!prefs.calm); r.classList.toggle("nofx", !prefs.bgfx); r.classList.toggle("one", !!prefs.one);
+}
+applyPrefs();
+async function settingsPage() {
+  const o = (name, val, label, on) => `<label><input type="radio" name="${name}" value="${val}" ${on ? "checked" : ""}><span>${label}</span></label>`;
+  await show(`<h1>Cài đặt</h1><p class="msg">Các lựa chọn giao diện chỉ lưu trên thiết bị này và áp dụng ngay khi bạn chọn.</p>
+    <form id="pf" onsubmit="return false">
+      <section class="sg"><h3>🎨 Màu chủ đạo</h3><p class="meta">Màu của nút, viền sáng và điểm nhấn.</p>
+        <div class="sw">${Object.entries(PRESETS).map(([k, [a, b]]) => `<label title="${PNAME[k]}" style="--a:${a};--b:${b}"><input type="radio" name="c" value="${k}" ${prefs.c === k ? "checked" : ""} aria-label="${PNAME[k]}"><span></span></label>`).join("")}
+          <label title="Màu tự chọn" style="--a:#ff9ec7;--b:#6cd4ff"><input type="radio" name="c" value="custom" ${prefs.c === "custom" ? "checked" : ""} aria-label="Màu tự chọn"><span></span></label>
+          <input type="color" name="cc" value="${esc(prefs.cc)}" aria-label="Chọn màu riêng"></div></section>
+      <section class="sg"><h3>🔤 Cỡ chữ</h3><div class="opts">${[[.9, "Nhỏ"], [1, "Vừa"], [1.1, "Lớn"], [1.25, "Rất lớn"]].map(([v, l]) => o("fs", v, l, +prefs.fs === v)).join("")}</div></section>
+      <section class="sg"><h3>🗂️ Kiểu danh sách bạn bè</h3><div class="opts">${o("lay", "grid", "Lưới nhiều cột", !prefs.one)}${o("lay", "one", "Một cột", prefs.one)}</div></section>
+      <section class="sg"><h3>✨ Hiệu ứng</h3>
+        <label class="chk"><input type="checkbox" name="bgfx" ${prefs.bgfx ? "checked" : ""}> Nền chuyển động và vệt sáng theo con trỏ</label>
+        <label class="chk"><input type="checkbox" name="calm" ${prefs.calm ? "checked" : ""}> Giảm chuyển động (tắt hầu hết hoạt ảnh, nhẹ máy hơn)</label></section>
+    </form>
+    <section class="sg"><h3>⚙️ Tài khoản và hệ thống</h3><div class="links"><a href="#/cai-dat-thong-bao">Thông báo email</a><a href="#/doi-mat-khau">Đổi mật khẩu</a>${admin ? '<a href="#/nhac">Nhạc nền chung</a><a href="#/nhat-ky">Nhật ký</a>' : ""}</div></section>
+    <p><button type="button" data-pref-reset>↺ Khôi phục mặc định</button></p>`);
+}
+document.addEventListener("input", ev => {
+  const f = ev.target.closest?.("#pf"); if (!f) return;
+  const v = new FormData(f);
+  if (ev.target.name === "cc") { prefs.c = "custom"; const r = f.querySelector("input[name=c][value=custom]"); if (r) r.checked = true; }
+  else prefs.c = v.get("c") || prefs.c;
+  prefs.cc = v.get("cc") || prefs.cc; prefs.fs = +v.get("fs") || 1; prefs.one = v.get("lay") === "one"; prefs.calm = !!v.get("calm"); prefs.bgfx = !!v.get("bgfx");
+  store.set("expedia_prefs", JSON.stringify(prefs)); applyPrefs();
+});
+document.addEventListener("click", ev => {
+  if (!ev.target.closest("[data-pref-reset]")) return;
+  prefs = { ...PREFS0 }; store.set("expedia_prefs", JSON.stringify(prefs)); applyPrefs(); settingsPage(); toast("Đã khôi phục cài đặt mặc định.");
+});
+
 /* ---------- Cổng vào ---------- */
 $("#hdr").inert = true; $app.inert = true;
 $("#enter").focus();
@@ -2150,6 +2216,7 @@ async function doRoute() {
     if (h !== "#/doi-mat-khau" && !h.startsWith("#/p/")) music.setTrack(null);
     if (h === "#/doi-mat-khau") return await pwPage();
     if (h === "#/new") return await personPage();
+    if (h === "#/cai-dat") return await settingsPage();
     if (h === "#/nhac") return await musicPage();
     if ((m = h.match(/^#\/edit\/(.+)$/))) return await personPage(decodeURIComponent(m[1]));
     if ((m = h.match(/^#\/tim\/(.*)$/))) return await searchPage(decodeURIComponent(m[1]));
