@@ -266,15 +266,68 @@ a.mn:hover{text-decoration:underline}
 .yc-t th,.yc-t td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left}
 
 /* Hồ sơ nhanh: cửa sổ nhỏ thay cho cả một trang */
-.mini{position:fixed;inset:0;z-index:75;display:grid;place-items:center;padding:16px;background:rgba(5,5,7,.78);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);overflow:auto}
-.mc{position:relative;width:min(440px,100%);max-height:calc(100vh - 32px);overflow:auto;background:linear-gradient(180deg,var(--i1),var(--i2));border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 40px 80px -30px var(--sh)}
-.mc .mx{position:absolute;top:10px;right:10px;width:34px;height:34px;padding:0;border-radius:50%;background:transparent;font-size:1.3rem;line-height:1;color:var(--mute)}
-.mh{display:flex;gap:16px;align-items:center;margin-bottom:14px;padding-right:30px}
-.mh .avatar{width:84px;height:84px;font-size:2rem}
-.mt{font:500 1.5rem/1.2 Newsreader,Georgia,serif;margin:0}
-.mc form.cm{max-width:none;margin-top:0}
-.mc .pre{margin:.4em 0 1em}
-.mact{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.mini{position:fixed;inset:0;z-index:75;display:grid;place-items:center;padding:16px;background:radial-gradient(600px 400px at 50% 40%,color-mix(in srgb,var(--link) 14%,transparent),transparent 70%),rgba(5,5,7,.8);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);overflow:auto;animation:mFade .25s ease both}
+@keyframes mFade{from{opacity:0}}
+@keyframes mPop{0%{opacity:0;transform:translateY(22px) scale(.92)}60%{opacity:1;transform:translateY(-3px) scale(1.01)}100%{transform:none}}
+@keyframes mUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes mAv{0%{opacity:0;transform:scale(.4) rotate(-12deg)}70%{transform:scale(1.08) rotate(2deg)}100%{opacity:1;transform:none}}
+@keyframes mDrift{to{transform:translate3d(30px,14px,0) scale(1.2)}}
+.mc{--c1x:#d4b483;--c2x:#7a5c9e;position:relative;width:min(440px,100%);max-height:calc(100vh - 32px);overflow:auto;background:linear-gradient(180deg,var(--i1),var(--i2));border:1px solid var(--line);border-radius:24px;padding:0 0 22px;box-shadow:0 50px 100px -30px #000,0 0 0 1px color-mix(in srgb,var(--c1x) 16%,transparent),0 0 70px -20px color-mix(in srgb,var(--c1x) 40%,transparent);animation:mPop .5s cubic-bezier(.2,.9,.3,1.1) both}
+.mb{position:relative;height:104px;overflow:hidden;background:linear-gradient(120deg,var(--c1x),var(--c2x));border-radius:24px 24px 0 0}
+.mb::before,.mb::after{content:"";position:absolute;border-radius:50%;filter:blur(2px);animation:mDrift 7s ease-in-out infinite alternate}
+.mb::before{width:150px;height:150px;left:-30px;top:-70px;background:radial-gradient(closest-side,rgba(255,255,255,.4),transparent)}
+.mb::after{width:190px;height:190px;right:-40px;top:-40px;background:radial-gradient(closest-side,rgba(255,255,255,.22),transparent);animation-duration:9s;animation-direction:alternate-reverse}
+.mb i{position:absolute;font-style:normal;opacity:.55;font-size:1rem;animation:mUp .8s both}
+.mb i:nth-child(1){left:42%;top:18px;animation-delay:.3s}.mb i:nth-child(2){right:18%;top:56px;font-size:.8rem;animation-delay:.5s}.mb i:nth-child(3){left:60%;top:70px;font-size:.7rem;animation-delay:.7s}
+.mc .mx{position:absolute;top:12px;right:12px;z-index:3;width:34px;height:34px;padding:0;border-radius:50%;background:rgba(10,10,12,.35);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.25);color:#fff;font-size:1.25rem;line-height:1;transition:transform .25s,background .2s}
+.mc .mx:hover{transform:rotate(90deg);background:rgba(10,10,12,.6)}
+.mbody{padding:0 24px;position:relative}
+.mc .avatar,.mc .avu .avatar{width:96px;height:96px;font-size:2.4rem;margin-top:-52px;position:relative;z-index:2;color:#fff;background:linear-gradient(135deg,var(--c1x),var(--c2x));box-shadow:0 0 0 4px var(--i1),0 14px 30px -8px color-mix(in srgb,var(--c1x) 70%,transparent),0 0 40px -6px color-mix(in srgb,var(--c1x) 55%,transparent);animation:mAv .6s .12s cubic-bezier(.2,.9,.3,1.2) both}
+.mc img.avatar{background:var(--raise)}
+.mt{font:500 1.75rem/1.15 Newsreader,Georgia,serif;margin:12px 0 2px;letter-spacing:-.01em;animation:mUp .5s .2s both}
+.mnick{display:inline-block;color:var(--link);font:italic 500 1.02rem Newsreader,Georgia,serif;animation:mUp .5s .26s both}
+.chips2{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 4px}
+.chips2 span{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:99px;font-size:.8rem;color:var(--ink);background:color-mix(in srgb,var(--c1x) 12%,transparent);border:1px solid color-mix(in srgb,var(--c1x) 32%,transparent);animation:mUp .45s both;animation-delay:calc(.3s + var(--i,0)*70ms);transition:transform .2s,background .2s}
+.chips2 span:hover{transform:translateY(-2px) scale(1.04);background:color-mix(in srgb,var(--c1x) 22%,transparent)}
+.chips2 .ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,transparent);background:color-mix(in srgb,var(--ok) 9%,transparent)}
+.chips2 .bad{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,transparent);background:color-mix(in srgb,var(--bad) 9%,transparent)}
+.mbio{position:relative;margin:16px 0 4px;padding:14px 16px 14px 20px;border-radius:14px;background:color-mix(in srgb,var(--ink) 3.5%,transparent);white-space:pre-line;line-height:1.65;animation:mUp .5s .45s both}
+.mbio::before{content:"“";position:absolute;left:6px;top:-6px;font:700 2.6rem Newsreader,serif;color:var(--c1x);opacity:.6;line-height:1}
+.mbio.empty{color:var(--mute);text-align:center;padding:18px;border:1px dashed var(--line);background:transparent}
+.mbio.empty::before{content:none}
+.mact{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:18px;animation:mUp .5s .55s both}
+.mgo{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:99px;font-weight:600;font-size:.9rem;text-decoration:none;color:var(--on-link);background:linear-gradient(135deg,var(--c1x),var(--c2x));box-shadow:0 10px 24px -10px var(--c1x);transition:transform .2s,box-shadow .2s,filter .2s}
+.mgo:hover{transform:translateY(-2px);filter:brightness(1.08);box-shadow:0 16px 30px -10px var(--c1x)}
+.mgo span{transition:transform .2s}.mgo:hover span{transform:translateX(4px)}
+.mact button{border-radius:99px;padding:8px 16px;font-size:.88rem}
+.mact .x{padding:8px 14px}
+/* Biểu mẫu */
+.mform{padding:0 24px}
+.mform .mt{margin-top:14px}
+.mform .sub{color:var(--mute);font-size:.86rem;margin:2px 0 14px;animation:mUp .5s .25s both}
+.mform form.cm{max-width:none;margin-top:0;gap:12px}
+.mform form.cm>*{animation:mUp .45s both;animation-delay:calc(.25s + var(--i,0)*55ms)}
+.avu{position:relative;display:inline-block;cursor:pointer;width:96px;margin-top:-52px;z-index:2;border-radius:50%}
+.avu .avatar{margin-top:0}
+.avu .pv{display:block}
+.avu .cam{position:absolute;right:-2px;bottom:2px;z-index:3;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;font-size:.95rem;background:linear-gradient(180deg,var(--p1),var(--p2));box-shadow:0 0 0 3px var(--i1),0 6px 14px -4px #000;transition:transform .25s cubic-bezier(.2,.9,.3,1.4)}
+.avu:hover .cam{transform:scale(1.15) rotate(-8deg)}
+.avu:hover .avatar{filter:brightness(1.1)}
+.avu input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;padding:0}
+.avh{font-size:.78rem;color:var(--mute);margin:6px 0 0}
+.mform input[name=name]{font:500 1.2rem Newsreader,Georgia,serif;padding:12px 14px}
+.fld{display:grid;gap:5px;font-size:.78rem;color:var(--mute);text-transform:uppercase;letter-spacing:.08em}
+.fld input,.fld textarea{text-transform:none;letter-spacing:0;font-size:1rem;color:var(--ink)}
+.cntw{position:relative}.cntw textarea{width:100%;resize:vertical;min-height:96px;padding-bottom:26px}
+.cnt{position:absolute;right:12px;bottom:8px;font-size:.72rem;color:var(--mute);text-transform:none;letter-spacing:0;pointer-events:none}
+.mform .row2{display:flex;gap:10px;margin-top:4px}
+.mform .row2 .primary{flex:1;padding:12px;border-radius:99px;font-size:1rem;transition:transform .2s,filter .2s}
+.mform .row2 .primary:hover{transform:translateY(-2px)}
+.mform .row2 button:not(.primary){border-radius:99px;padding:12px 20px}
+button[data-mini=new].qa,.filters button[data-mini=new]{border-radius:99px;padding:10px 18px;font-weight:600;color:var(--link);border-color:color-mix(in srgb,var(--link) 45%,transparent);background:color-mix(in srgb,var(--link) 8%,transparent);transition:transform .2s,box-shadow .2s,background .2s}
+.filters button[data-mini=new]:hover{transform:translateY(-2px);background:color-mix(in srgb,var(--link) 16%,transparent);box-shadow:0 10px 26px -12px var(--link)}
+.list a[data-mini]::after{content:"⚡";margin-left:auto;font-size:.9rem;opacity:.55;transition:transform .3s,opacity .3s}
+.list a[data-mini]:hover::after{opacity:1;transform:scale(1.35) rotate(-10deg)}
 </style>
 </head>
 <body>
@@ -1886,17 +1939,22 @@ function closeMini() {
   if (miniBlob) { URL.revokeObjectURL(miniBlob); miniBlob = ""; }
   miniPrev?.focus?.(); miniPrev = null;
 }
-function miniOpen(html, focusSel) {
+function miniOpen(html, focusSel, style) {
   miniEl?.remove();
   miniPrev ||= document.activeElement;
   miniEl = document.createElement("div"); miniEl.className = "mini";
-  miniEl.innerHTML = `<div class="mc" role="dialog" aria-modal="true">${html}</div>`;
+  miniEl.innerHTML = `<div class="mc" role="dialog" aria-modal="true" style="${style || ""}">${html}</div>`;
   miniEl.addEventListener("click", e => { if (e.target === miniEl) closeMini(); });
   document.body.appendChild(miniEl);
   document.removeEventListener("keydown", miniKey); document.addEventListener("keydown", miniKey);
   (miniEl.querySelector(focusSel || ".mx"))?.focus();
 }
 const miniX = '<button class="mx" type="button" data-mini-close aria-label="Đóng">×</button>';
+const ZSYM = { Aries:"♈", Taurus:"♉", Gemini:"♊", Cancer:"♋", Leo:"♌", Virgo:"♍", Libra:"♎", Scorpio:"♏", Sagittarius:"♐", Capricorn:"♑", Aquarius:"♒", Pisces:"♓" };
+const MPAL = [["#d4b483","#7a5c9e"],["#6cb2ff","#6f5bd6"],["#ff7a9c","#e0a458"],["#6fcf97","#3b8fb5"],["#b99aff","#ff7a9c"],["#e2c595","#c46a4a"]];
+const mpal = name => { let h = 0; for (const c of String(name || "?")) h = (h * 31 + c.charCodeAt(0)) >>> 0; return MPAL[h % MPAL.length]; };
+const mstyle = name => { const [a, b] = mpal(name); return `--c1x:${a};--c2x:${b}`; };
+const mbanner = '<div class="mb" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i></div>';
 async function miniPerson(slug) {
   const r = await db.from("people").select("id,slug,name,nickname,intro,birth_date,zodiac,status,photo_url").eq("slug", slug).maybeSingle();
   if (r.error) throw r.error;
@@ -1907,13 +1965,22 @@ async function openMini(slug) {
     const p = await miniPerson(slug);
     if (!p) return toast("Không tìm thấy hồ sơ.");
     await sign([p.photo_url]);
-    miniOpen(`${miniX}
-      <div class="mh">${avatar(p)}<div><div class="mt">${esc(p.name)}</div>
-        ${p.nickname ? `<div class="meta">“${esc(p.nickname)}”</div>` : ""}
-        <div class="meta">${[p.birth_date ? "🎂 " + fdate(p.birth_date) : "", p.zodiac ? zvi(p.zodiac) : "", p.status === "former" ? "Bạn cũ" : "Bạn bè"].filter(Boolean).join(" · ")}</div></div></div>
-      <p class="pre">${p.intro ? esc(p.intro) : '<span class="meta">Chưa có tiểu sử.</span>'}</p>
-      <div class="mact"><a href="#/p/${encodeURIComponent(p.slug)}" data-mini-close>Xem trang đầy đủ →</a>
-        ${admin ? `<button type="button" data-mini-edit="${esc(p.slug)}">Sửa</button><button type="button" class="x" data-mini-del="${p.id}">Xóa</button>` : ""}</div>`);
+    const chips = [
+      p.birth_date ? `🎂 ${fdate(p.birth_date)}` : "",
+      p.zodiac ? `${ZSYM[p.zodiac] || "✨"} ${zvi(p.zodiac)}` : "",
+      p.status === "former" ? '<b class="bad"></b>' : "",
+    ].filter(x => x && !x.includes("<b"));
+    const chipHtml = chips.map((c, i) => `<span style="--i:${i}">${c}</span>`).join("")
+      + (p.status === "former" ? `<span class="bad" style="--i:${chips.length}">🍂 Bạn cũ</span>` : `<span class="ok" style="--i:${chips.length}">💚 Bạn bè</span>`);
+    miniOpen(`${miniX}${mbanner}
+      <div class="mbody">${avatar(p)}
+        <div class="mt">${esc(p.name)}</div>
+        ${p.nickname ? `<div class="mnick">“${esc(p.nickname)}”</div>` : ""}
+        <div class="chips2">${chipHtml}</div>
+        ${p.intro ? `<div class="mbio">${esc(p.intro)}</div>` : '<div class="mbio empty">✍️ Chưa có tiểu sử</div>'}
+        <div class="mact"><a class="mgo" href="#/p/${encodeURIComponent(p.slug)}" data-mini-close>Trang đầy đủ <span>→</span></a>
+          ${admin ? `<button type="button" data-mini-edit="${esc(p.slug)}">✏️ Sửa</button><button type="button" class="x" data-mini-del="${p.id}">Xóa</button>` : ""}</div>
+      </div>`, null, mstyle(p.name));
   } catch (e) { alert("Có lỗi: " + friendly(e)); }
 }
 async function openMiniForm(slug) {
@@ -1921,17 +1988,19 @@ async function openMiniForm(slug) {
   try {
     let p = {};
     if (slug) { p = await miniPerson(slug); if (!p) return toast("Không tìm thấy hồ sơ."); await sign([p.photo_url]); }
-    miniOpen(`${miniX}
-      <div class="mt" style="margin-bottom:14px">${p.id ? "Sửa hồ sơ nhanh" : "Thêm nhanh một người bạn"}</div>
-      <form class="cm" data-mf ${p.id ? `data-id="${p.id}" data-slug="${esc(p.slug)}" data-photo="${esc(p.photo_url || "")}"` : ""}>
-        <div class="mh"><span class="pv">${p.id ? avatar(p) : '<span class="avatar" aria-hidden="true">?</span>'}</span>
-          <label class="meta" style="flex:1">Ảnh đại diện<input type="file" name="photo" accept="image/*"></label></div>
-        <input name="name" placeholder="Họ và tên" required maxlength="80" value="${esc(p.name)}">
-        <input name="nickname" placeholder="Biệt danh (không bắt buộc)" maxlength="40" value="${esc(p.nickname)}">
-        <label class="meta">Ngày sinh (không bắt buộc)<input type="date" name="birth" value="${esc(p.birth_date)}"></label>
-        <textarea name="intro" rows="4" maxlength="600" placeholder="Tiểu sử ngắn…">${esc(p.intro)}</textarea>
-        <div class="mact"><button class="primary">Lưu</button><button type="button" data-mini-close>Hủy</button></div>
-      </form>`, "input[name=name]");
+    const n = (p.intro || "").length;
+    miniOpen(`${miniX}${mbanner}
+      <div class="mform">
+        <form class="cm" data-mf ${p.id ? `data-id="${p.id}" data-slug="${esc(p.slug)}" data-photo="${esc(p.photo_url || "")}"` : ""}>
+          <div style="--i:0"><label class="avu" title="Chọn ảnh đại diện"><span class="pv">${p.id ? avatar(p) : '<span class="avatar" aria-hidden="true">＋</span>'}</span><span class="cam">📷</span><input type="file" name="photo" accept="image/*" aria-label="Ảnh đại diện"></label>
+            <p class="avh">Bấm vào ảnh để chọn</p></div>
+          <div class="mt" style="margin:0;--i:1">${p.id ? "Sửa hồ sơ nhanh" : "Thêm nhanh một người bạn"}</div>
+          <input name="name" placeholder="Họ và tên" required maxlength="80" value="${esc(p.name)}" style="--i:2">
+          <label class="fld" style="--i:3">Biệt danh<input name="nickname" placeholder="Không bắt buộc" maxlength="40" value="${esc(p.nickname)}"></label>
+          <label class="fld" style="--i:4">Ngày sinh<input type="date" name="birth" value="${esc(p.birth_date)}"></label>
+          <label class="fld cntw" style="--i:5">Tiểu sử ngắn<textarea name="intro" rows="4" maxlength="600" placeholder="Kể sơ vài dòng về người này…">${esc(p.intro)}</textarea><span class="cnt">${n}/600</span></label>
+          <div class="row2" style="--i:6"><button class="primary">${p.id ? "Lưu thay đổi" : "✨ Thêm vào danh sách"}</button><button type="button" data-mini-close>Hủy</button></div>
+        </form></div>`, "input[name=name]", mstyle(p.name || "new"));
   } catch (e) { alert("Có lỗi: " + friendly(e)); }
 }
 async function miniSave(f) {
@@ -1990,6 +2059,10 @@ document.addEventListener("submit", async ev => {
   btn.disabled = true; btn.textContent = "Đang lưu…";
   try { await miniSave(f); } catch (e) { alert("Có lỗi: " + friendly(e)); }
   finally { btn.disabled = false; btn.textContent = label; }
+});
+document.addEventListener("input", ev => {
+  const t = ev.target;
+  if (t.matches?.("form[data-mf] textarea")) t.parentElement.querySelector(".cnt").textContent = t.value.length + "/600";
 });
 document.addEventListener("change", ev => {
   const i = ev.target, f = i.files?.[0];
