@@ -396,6 +396,18 @@ html.one .list{grid-template-columns:1fr}
 .opts input:checked+span{background:var(--link);color:var(--on-link);border-color:transparent;font-weight:600}
 .sg .chk{padding:6px 0}
 .links{display:flex;gap:10px;flex-wrap:wrap}
+
+/* Mối quan hệ trong hồ sơ nhanh */
+.mrel{margin:18px 0 0;animation:mUp .5s .5s both}
+.mrel h4{margin:0 0 10px;font:600 .78rem "Public Sans",sans-serif;text-transform:uppercase;letter-spacing:.1em;color:var(--mute);display:flex;align-items:center;gap:8px}
+.mrel h4 b{padding:0 8px;border-radius:99px;background:color-mix(in srgb,var(--link) 18%,transparent);color:var(--link);font-size:.74rem}
+.mr{display:flex;align-items:center;gap:10px;padding:8px 10px;margin-bottom:8px;border-radius:14px;border:1px solid color-mix(in srgb,var(--kc) 30%,transparent);background:linear-gradient(90deg,color-mix(in srgb,var(--kc) 12%,transparent),transparent);transition:transform .2s,border-color .2s;animation:mUp .4s both;animation-delay:calc(.55s + var(--i,0)*60ms)}
+.mr:hover{transform:translateX(4px);border-color:var(--kc)}
+.mr>a{display:flex;align-items:center;gap:10px;flex:1;min-width:0;color:var(--ink);text-decoration:none;font-weight:600}
+.mr>a span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mc .mr .avatar{width:38px;height:38px;font-size:1rem;margin:0;animation:none;box-shadow:0 0 0 2px var(--kc)}
+.mk{font-size:.76rem;padding:2px 10px;border-radius:99px;color:var(--kc);border:1px solid color-mix(in srgb,var(--kc) 45%,transparent);white-space:nowrap}
+.mrel .adm{margin:6px 0 0}.mrel .adm form.cm{margin-top:10px;max-width:none}
 </style>
 </head>
 <body>
@@ -2028,11 +2040,35 @@ async function miniPerson(slug) {
   if (r.error) throw r.error;
   return r.data;
 }
+const MK = { ban_than: "💛", gia_dinh: "🏠", nguoi_yeu: "❤️", nguoi_cu: "💔", dong_nghiep: "💼", ban_hoc: "🎒", khac: "✨" };
+async function miniRels(p) {
+  try {
+    const lk = (await db.from("links").select("id,person_a,person_b,kind").or(`person_a.eq.${p.id},person_b.eq.${p.id}`)).data || [];
+    const ids = [...new Set(lk.map(l => l.person_a === p.id ? l.person_b : l.person_a))];
+    const ppl = ids.length ? (await db.from("people").select("id,slug,name,photo_url").in("id", ids)).data || [] : [];
+    await sign(ppl.map(x => x.photo_url));
+    const by = new Map(ppl.map(x => [x.id, x]));
+    return lk.map(l => ({ id: l.id, kind: l.kind, o: by.get(l.person_a === p.id ? l.person_b : l.person_a) })).filter(r => r.o);
+  } catch { return []; }
+}
+const kindOpts = () => Object.entries(KIND).map(([k, v]) => `<option value="${k}">${MK[k] || ""} ${v.vi}</option>`).join("");
+const personOpts = selfId => (dir.people || []).filter(x => x.id !== selfId).map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join("");
+function relBlock(p, rels) {
+  const rows = rels.map((r, i) => `<div class="mr" style="--kc:var(--k-${r.kind},#c8c8c8);--i:${i}"><a href="#/p/${encodeURIComponent(r.o.slug)}" data-mini-close>${avatar(r.o)}<span>${esc(r.o.name)}</span></a><span class="mk">${MK[r.kind] || "✨"} ${(KIND[r.kind] || KIND.khac).vi}</span>${admin ? `<button type="button" class="x n" data-rel-del="${r.id}" aria-label="Gỡ quan hệ">×</button>` : ""}</div>`).join("");
+  return `<div class="mrel" data-slug="${esc(p.slug)}"><h4>💞 Mối quan hệ <b>${rels.length}</b></h4>
+    ${rows || '<p class="meta">Chưa có mối quan hệ nào.</p>'}
+    ${admin ? `<details class="adm"><summary>+ Thêm quan hệ</summary><form class="cm" data-rf data-pid="${p.id}" data-slug="${esc(p.slug)}">
+      <select name="k" required aria-label="Loại quan hệ">${kindOpts()}</select>
+      <select name="o" required aria-label="Với ai"><option value="">Với ai?</option>${personOpts(p.id)}</select>
+      <button class="primary">Thêm</button></form></details>` : ""}</div>`;
+}
 async function openMini(slug) {
   try {
     const p = await miniPerson(slug);
     if (!p) return toast("Không tìm thấy hồ sơ.");
     await sign([p.photo_url]);
+    if (admin) await loadDir();
+    const rels = await miniRels(p);
     const chips = [
       p.birth_date ? `🎂 ${fdate(p.birth_date)}` : "",
       p.zodiac ? `${ZSYM[p.zodiac] || "✨"} ${zvi(p.zodiac)}` : "",
@@ -2046,6 +2082,7 @@ async function openMini(slug) {
         ${p.nickname ? `<div class="mnick">“${esc(p.nickname)}”</div>` : ""}
         <div class="chips2">${chipHtml}</div>
         ${p.intro ? `<div class="mbio">${esc(p.intro)}</div>` : '<div class="mbio empty">✍️ Chưa có tiểu sử</div>'}
+        ${relBlock(p, rels)}
         <div class="mact"><a class="mgo" href="#/p/${encodeURIComponent(p.slug)}" data-mini-close>Trang đầy đủ <span>→</span></a>
           ${admin ? `<button type="button" data-mini-edit="${esc(p.slug)}">✏️ Sửa</button><button type="button" class="x" data-mini-del="${p.id}">Xóa</button>` : ""}</div>
       </div>`, null, mstyle(p.name));
@@ -2057,6 +2094,7 @@ async function openMiniForm(slug) {
     let p = {};
     if (slug) { p = await miniPerson(slug); if (!p) return toast("Không tìm thấy hồ sơ."); await sign([p.photo_url]); }
     const n = (p.intro || "").length;
+    if (!p.id) await loadDir();
     miniOpen(`${miniX}${mbanner}
       <div class="mform">
         <form class="cm" data-mf ${p.id ? `data-id="${p.id}" data-slug="${esc(p.slug)}" data-photo="${esc(p.photo_url || "")}"` : ""}>
@@ -2067,7 +2105,8 @@ async function openMiniForm(slug) {
           <label class="fld" style="--i:3">Biệt danh<input name="nickname" placeholder="Không bắt buộc" maxlength="40" value="${esc(p.nickname)}"></label>
           <label class="fld" style="--i:4">Ngày sinh<input type="date" name="birth" value="${esc(p.birth_date)}"></label>
           <label class="fld cntw" style="--i:5">Tiểu sử ngắn<textarea name="intro" rows="4" maxlength="600" placeholder="Kể sơ vài dòng về người này…">${esc(p.intro)}</textarea><span class="cnt">${n}/600</span></label>
-          <div class="row2" style="--i:6"><button class="primary">${p.id ? "Lưu thay đổi" : "✨ Thêm vào danh sách"}</button><button type="button" data-mini-close>Hủy</button></div>
+          ${p.id ? "" : `<label class="fld" style="--i:6">Mối quan hệ (không bắt buộc)<span style="display:flex;gap:8px"><select name="relk" style="flex:1;min-width:0">${kindOpts()}</select><select name="relo" style="flex:1;min-width:0"><option value="">Với ai?</option>${personOpts(null)}</select></span></label>`}
+          <div class="row2" style="--i:7"><button class="primary">${p.id ? "Lưu thay đổi" : "✨ Thêm vào danh sách"}</button><button type="button" data-mini-close>Hủy</button></div>
         </form></div>`, "input[name=name]", mstyle(p.name || "new"));
   } catch (e) { alert("Có lỗi: " + friendly(e)); }
 }
@@ -2089,6 +2128,7 @@ async function miniSave(f) {
     }
     if (!id) throw new Error("Không tạo được đường dẫn cho hồ sơ, hãy thử lại.");
     await saveTags(id, LITE);
+    if (v.relo) { try { await ok(db.from("links").insert({ person_a: id, person_b: v.relo, kind: v.relk })); } catch (e) { toast("Đã thêm hồ sơ nhưng chưa tạo được quan hệ."); } }
   }
   if (file) {
     await ok(db.from("people").update({ photo_url: await upload(file, id) }).eq("id", id));
@@ -2112,6 +2152,8 @@ async function miniDelete(id) {
 }
 document.addEventListener("click", ev => {
   if (ev.target.closest("[data-mini-close]")) { closeMini(); return; } // link "Xem trang đầy đủ" vẫn chuyển trang bình thường
+  const rd = ev.target.closest("[data-rel-del]");
+  if (rd) { ev.preventDefault(); const sl = rd.closest(".mrel")?.dataset.slug; return ok(db.from("links").delete().eq("id", rd.dataset.relDel)).then(() => { toast("Đã gỡ quan hệ."); openMini(sl); }).catch(e => alert("Có lỗi: " + friendly(e))); }
   const ed = ev.target.closest("[data-mini-edit]"); if (ed) { ev.preventDefault(); return openMiniForm(ed.dataset.miniEdit); }
   const dl = ev.target.closest("[data-mini-del]"); if (dl) { ev.preventDefault(); return miniDelete(dl.dataset.miniDel); }
   const m = ev.target.closest("[data-mini]");
@@ -2121,6 +2163,12 @@ document.addEventListener("click", ev => {
 });
 document.addEventListener("submit", async ev => {
   const f = ev.target;
+  if (f.matches?.("form[data-rf]")) {
+    ev.preventDefault();
+    try { await ok(db.from("links").insert({ person_a: f.dataset.pid, person_b: f.elements.o.value, kind: f.elements.k.value })); }
+    catch (e) { return alert(e.code === "23505" ? "Quan hệ này đã có rồi." : "Có lỗi: " + friendly(e)); }
+    return openMini(f.dataset.slug);
+  }
   if (!f.matches?.("form[data-mf]")) return;
   ev.preventDefault();
   const btn = f.querySelector("button.primary"), label = btn.textContent;
