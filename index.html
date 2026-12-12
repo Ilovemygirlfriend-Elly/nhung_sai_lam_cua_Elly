@@ -264,6 +264,17 @@ a.mn:hover{text-decoration:underline}
 .ba{fill:var(--link)}.bf{fill:var(--mute)}
 .yc-t{width:100%;border-collapse:collapse;font-size:.86rem;margin-top:8px}
 .yc-t th,.yc-t td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left}
+
+/* Hồ sơ nhanh: cửa sổ nhỏ thay cho cả một trang */
+.mini{position:fixed;inset:0;z-index:75;display:grid;place-items:center;padding:16px;background:rgba(5,5,7,.78);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);overflow:auto}
+.mc{position:relative;width:min(440px,100%);max-height:calc(100vh - 32px);overflow:auto;background:linear-gradient(180deg,var(--i1),var(--i2));border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 40px 80px -30px var(--sh)}
+.mc .mx{position:absolute;top:10px;right:10px;width:34px;height:34px;padding:0;border-radius:50%;background:transparent;font-size:1.3rem;line-height:1;color:var(--mute)}
+.mh{display:flex;gap:16px;align-items:center;margin-bottom:14px;padding-right:30px}
+.mh .avatar{width:84px;height:84px;font-size:2rem}
+.mt{font:500 1.5rem/1.2 Newsreader,Georgia,serif;margin:0}
+.mc form.cm{max-width:none;margin-top:0}
+.mc .pre{margin:.4em 0 1em}
+.mact{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
 </style>
 </head>
 <body>
@@ -914,7 +925,7 @@ async function refreshAuth() {
   admin = false;
   if (session) { if (adminUid !== session.user.id) { adminVal = !!(await db.from("admins").select("user_id").eq("user_id", session.user.id).maybeSingle()).data; adminUid = session.user.id; } admin = adminVal; }
   $("#nav").innerHTML = session
-    ? `<span class="meta">Xin chào, ${esc(myName())}</span>${admin ? '<a href="#/new">+ Thêm bạn</a><a href="#/nhac">Nhạc nền</a><a href="#/nhat-ky">Nhật ký</a>' : ""}<a href="#/dong-thoi-gian">Dòng thời gian</a><a href="#/thong-ke">Thống kê</a><a href="#/trich-dan">Trích dẫn${admin ? '<span class="bdg" id="qb" hidden></span>' : ""}</a><a href="#/so-do">Sơ đồ</a>${admin ? '<button data-act="backup">Sao lưu</button>' : ""}<button data-act="rand">🎲 Ngẫu nhiên</button><a href="#/doi-mat-khau">Đổi mật khẩu</a><button data-act="logout">Đăng xuất</button>`
+    ? `<span class="meta">Xin chào, ${esc(myName())}</span>${admin ? '<a href="#/new">+ Thêm bạn</a><button data-mini="new">⚡ Thêm nhanh</button><a href="#/nhac">Nhạc nền</a><a href="#/nhat-ky">Nhật ký</a>' : ""}<a href="#/dong-thoi-gian">Dòng thời gian</a><a href="#/thong-ke">Thống kê</a><a href="#/trich-dan">Trích dẫn${admin ? '<span class="bdg" id="qb" hidden></span>' : ""}</a><a href="#/so-do">Sơ đồ</a>${admin ? '<button data-act="backup">Sao lưu</button>' : ""}<button data-act="rand">🎲 Ngẫu nhiên</button><a href="#/doi-mat-khau">Đổi mật khẩu</a><button data-act="logout">Đăng xuất</button>`
     : "";
   wmSync();
   if (session) { bump(); music.initSite(session.user.id); bell.start(session.user.id); if (admin) { paintPend(); loadPending(); } }
@@ -948,6 +959,8 @@ async function home() {
   const [tg, pt] = await Promise.all([db.from("tags").select("id,name").order("name"), db.from("people_tags").select("person_id,tag_id")]);
   const tagsOf = {}; (pt.data || []).forEach(r => (tagsOf[r.person_id] ||= new Set()).add(r.tag_id));
   const tag0 = new URLSearchParams(location.hash.split("?")[1] || "").get("tag") || "";
+  const liteId = (tg.data || []).find(t => t.name === LITE)?.id;
+  const isLite = p => !!liteId && !!tagsOf[p.id]?.has(liteId);
   const now = new Date(), md2 = String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
   const otdRows = ((await db.from("timeline_events").select("event_date,title,people(name,slug)").is("deleted_at", null)).data || []).filter(e => e.event_date.slice(5) === md2 && +e.event_date.slice(0, 4) < now.getFullYear());
   const otd = otdRows.length ? `<p class="msg">📅 Ngày này năm xưa: ${otdRows.map(e => `${e.event_date.slice(0, 4)} · ${esc(e.title)} (<a href="#/p/${encodeURIComponent(e.people?.slug || "")}">${esc(e.people?.name || "")}</a>)`).join(" · ")}</p>` : "";
@@ -957,15 +970,15 @@ async function home() {
       <input id="q" type="search" placeholder="Tìm theo tên hoặc biệt danh" aria-label="Tìm kiếm">
       <select id="z" aria-label="Cung hoàng đạo"><option value="">Mọi cung hoàng đạo</option>${ZODIAC.map(z => `<option value="${z}">${ZVI[z]}</option>`).join("")}</select>
       <select id="s" aria-label="Trạng thái"><option value="">Hiện tại và đã từng</option><option value="active">Đang là bạn</option><option value="former">Đã hết là bạn</option></select>
-    ${tg.data?.length ? `<select id="t" aria-label="Thẻ"><option value="">Mọi thẻ</option>${tg.data.map(t => `<option value="${t.id}" ${t.id === tag0 ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select>` : ""}</div><p class="msg" id="deep" hidden></p><ul class="list" id="list"></ul>`);
+    ${tg.data?.length ? `<select id="t" aria-label="Thẻ"><option value="">Mọi thẻ</option>${tg.data.map(t => `<option value="${t.id}" ${t.id === tag0 ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select>` : ""}${admin ? '<button type="button" data-mini="new">⚡ Thêm nhanh</button>' : ""}</div><p class="msg" id="deep" hidden></p><ul class="list" id="list"></ul>`);
   const draw = () => {
     const q = fold($("#q").value.trim()), z = $("#z").value, s = $("#s").value, t = $("#t")?.value || "";
     const raw = $("#q").value.trim(), dp = $("#deep"); dp.hidden = raw.length < 2;
     dp.innerHTML = raw.length < 2 ? "" : `🔎 <a href="#/tim/${encodeURIComponent(raw)}">Tìm “${esc(raw)}” trong câu chuyện, mốc thời gian và trích dẫn</a>`;
     const rows = data.filter(p => (!q || fold(p.name + " " + (p.nickname || "")).includes(q)) && (!z || p.zodiac === z) && (!s || p.status === s) && (!t || tagsOf[p.id]?.has(t)));
     $("#list").innerHTML = rows.length ? rows.map(p => `
-      <li><a href="#/p/${encodeURIComponent(p.slug)}">${avatar(p)}<span><strong>${esc(p.name)}</strong>${p.nickname ? ` “${esc(p.nickname)}”` : ""}<br>
-      <span class="meta">${p.zodiac ? zvi(p.zodiac) : "Chưa rõ cung"} · ${p.status === "former" ? "Bạn cũ" : "Bạn bè"}</span></span></a></li>`).join("")
+      <li><a href="#/p/${encodeURIComponent(p.slug)}"${isLite(p) ? ` data-mini="${esc(p.slug)}"` : ""}>${avatar(p)}<span><strong>${esc(p.name)}</strong>${p.nickname ? ` “${esc(p.nickname)}”` : ""}<br>
+      <span class="meta">${p.zodiac ? zvi(p.zodiac) : "Chưa rõ cung"} · ${p.status === "former" ? "Bạn cũ" : "Bạn bè"}${isLite(p) ? " · Hồ sơ nhanh" : ""}</span></span></a></li>`).join("")
       : `<li class="msg">Chưa có ai phù hợp.${admin ? " Bấm “+ Thêm bạn” ở trên để tạo hồ sơ." : ""}</li>`;
   };
   $app.querySelectorAll("input,select").forEach(el => el.addEventListener("input", draw));
@@ -1861,6 +1874,129 @@ document.addEventListener("click", async ev => {
     }
     profile(cur.slug);
   } catch (e) { alert("Có lỗi: " + friendly(e)); }
+});
+
+/* ---------- Hồ sơ nhanh: chỉ ảnh + tiểu sử ngắn, hiện trong cửa sổ nhỏ ---------- */
+const LITE = "Hồ sơ nhanh"; // thẻ đánh dấu; gỡ thẻ này ở trang "Sửa hồ sơ" để nâng thành hồ sơ đầy đủ
+let miniEl = null, miniPrev = null, miniBlob = "";
+function miniKey(e) { if (e.key === "Escape") closeMini(); }
+function closeMini() {
+  miniEl?.remove(); miniEl = null;
+  document.removeEventListener("keydown", miniKey);
+  if (miniBlob) { URL.revokeObjectURL(miniBlob); miniBlob = ""; }
+  miniPrev?.focus?.(); miniPrev = null;
+}
+function miniOpen(html, focusSel) {
+  miniEl?.remove();
+  miniPrev ||= document.activeElement;
+  miniEl = document.createElement("div"); miniEl.className = "mini";
+  miniEl.innerHTML = `<div class="mc" role="dialog" aria-modal="true">${html}</div>`;
+  miniEl.addEventListener("click", e => { if (e.target === miniEl) closeMini(); });
+  document.body.appendChild(miniEl);
+  document.removeEventListener("keydown", miniKey); document.addEventListener("keydown", miniKey);
+  (miniEl.querySelector(focusSel || ".mx"))?.focus();
+}
+const miniX = '<button class="mx" type="button" data-mini-close aria-label="Đóng">×</button>';
+async function miniPerson(slug) {
+  const r = await db.from("people").select("id,slug,name,nickname,intro,birth_date,zodiac,status,photo_url").eq("slug", slug).maybeSingle();
+  if (r.error) throw r.error;
+  return r.data;
+}
+async function openMini(slug) {
+  try {
+    const p = await miniPerson(slug);
+    if (!p) return toast("Không tìm thấy hồ sơ.");
+    await sign([p.photo_url]);
+    miniOpen(`${miniX}
+      <div class="mh">${avatar(p)}<div><div class="mt">${esc(p.name)}</div>
+        ${p.nickname ? `<div class="meta">“${esc(p.nickname)}”</div>` : ""}
+        <div class="meta">${[p.birth_date ? "🎂 " + fdate(p.birth_date) : "", p.zodiac ? zvi(p.zodiac) : "", p.status === "former" ? "Bạn cũ" : "Bạn bè"].filter(Boolean).join(" · ")}</div></div></div>
+      <p class="pre">${p.intro ? esc(p.intro) : '<span class="meta">Chưa có tiểu sử.</span>'}</p>
+      <div class="mact"><a href="#/p/${encodeURIComponent(p.slug)}" data-mini-close>Xem trang đầy đủ →</a>
+        ${admin ? `<button type="button" data-mini-edit="${esc(p.slug)}">Sửa</button><button type="button" class="x" data-mini-del="${p.id}">Xóa</button>` : ""}</div>`);
+  } catch (e) { alert("Có lỗi: " + friendly(e)); }
+}
+async function openMiniForm(slug) {
+  if (!admin) return;
+  try {
+    let p = {};
+    if (slug) { p = await miniPerson(slug); if (!p) return toast("Không tìm thấy hồ sơ."); await sign([p.photo_url]); }
+    miniOpen(`${miniX}
+      <div class="mt" style="margin-bottom:14px">${p.id ? "Sửa hồ sơ nhanh" : "Thêm nhanh một người bạn"}</div>
+      <form class="cm" data-mf ${p.id ? `data-id="${p.id}" data-slug="${esc(p.slug)}" data-photo="${esc(p.photo_url || "")}"` : ""}>
+        <div class="mh"><span class="pv">${p.id ? avatar(p) : '<span class="avatar" aria-hidden="true">?</span>'}</span>
+          <label class="meta" style="flex:1">Ảnh đại diện<input type="file" name="photo" accept="image/*"></label></div>
+        <input name="name" placeholder="Họ và tên" required maxlength="80" value="${esc(p.name)}">
+        <input name="nickname" placeholder="Biệt danh (không bắt buộc)" maxlength="40" value="${esc(p.nickname)}">
+        <label class="meta">Ngày sinh (không bắt buộc)<input type="date" name="birth" value="${esc(p.birth_date)}"></label>
+        <textarea name="intro" rows="4" maxlength="600" placeholder="Tiểu sử ngắn…">${esc(p.intro)}</textarea>
+        <div class="mact"><button class="primary">Lưu</button><button type="button" data-mini-close>Hủy</button></div>
+      </form>`, "input[name=name]");
+  } catch (e) { alert("Có lỗi: " + friendly(e)); }
+}
+async function miniSave(f) {
+  if (!admin) throw new Error("Chỉ quản trị viên mới dùng được tính năng này.");
+  const v = Object.fromEntries(new FormData(f)), file = f.elements.photo.files[0], name = v.name.trim();
+  if (!name) throw new Error("Hãy nhập họ và tên.");
+  const row = { name, nickname: v.nickname.trim() || null, birth_date: v.birth || null, intro: v.intro.trim() || null };
+  if (v.birth) row.zodiac = zodiacOf(v.birth);
+  let id = f.dataset.id;
+  const isNew = !id;
+  if (id) await ok(db.from("people").update(row).eq("id", id));
+  else {
+    const base = slugify(name) || "p";
+    for (let i = 0; i < 4 && !id; i++) {
+      const slug = i ? base + "-" + Math.random().toString(36).slice(2, 6) : base;
+      const r = await db.from("people").insert({ ...row, status: "active", slug }).select().single();
+      if (!r.error) id = r.data.id; else if (r.error.code !== "23505") throw r.error;
+    }
+    if (!id) throw new Error("Không tạo được đường dẫn cho hồ sơ, hãy thử lại.");
+    await saveTags(id, LITE);
+  }
+  if (file) {
+    await ok(db.from("people").update({ photo_url: await upload(file, id) }).eq("id", id));
+    if (f.dataset.photo) removeFile("photos", f.dataset.photo);
+  }
+  closeMini();
+  toast(isNew ? "Đã thêm " + name + "." : "Đã lưu hồ sơ.");
+  route();
+}
+async function miniDelete(id) {
+  if (!admin || !confirm("Xóa hồ sơ này? Không thể hoàn tác.")) return;
+  try {
+    const [pp, ss] = await Promise.all([db.from("people").select("photo_url,theme_song,voice_note").eq("id", id).maybeSingle(), db.from("stories").select("story_images(url)").eq("person_id", id)]);
+    await ok(db.from("people").delete().eq("id", id));
+    if (pp.data?.photo_url) removeFile("photos", pp.data.photo_url);
+    if (pp.data?.theme_song) removeFile("music", pp.data.theme_song);
+    if (pp.data?.voice_note) removeFile("music", pp.data.voice_note);
+    (ss.data || []).forEach(s => (s.story_images || []).forEach(i => removeFile("photos", i.url)));
+    closeMini(); toast("Đã xóa hồ sơ."); route();
+  } catch (e) { alert("Có lỗi: " + friendly(e)); }
+}
+document.addEventListener("click", ev => {
+  if (ev.target.closest("[data-mini-close]")) { closeMini(); return; } // link "Xem trang đầy đủ" vẫn chuyển trang bình thường
+  const ed = ev.target.closest("[data-mini-edit]"); if (ed) { ev.preventDefault(); return openMiniForm(ed.dataset.miniEdit); }
+  const dl = ev.target.closest("[data-mini-del]"); if (dl) { ev.preventDefault(); return miniDelete(dl.dataset.miniDel); }
+  const m = ev.target.closest("[data-mini]");
+  if (!m || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button) return;
+  ev.preventDefault();
+  if (m.dataset.mini === "new") openMiniForm(); else openMini(m.dataset.mini);
+});
+document.addEventListener("submit", async ev => {
+  const f = ev.target;
+  if (!f.matches?.("form[data-mf]")) return;
+  ev.preventDefault();
+  const btn = f.querySelector("button.primary"), label = btn.textContent;
+  btn.disabled = true; btn.textContent = "Đang lưu…";
+  try { await miniSave(f); } catch (e) { alert("Có lỗi: " + friendly(e)); }
+  finally { btn.disabled = false; btn.textContent = label; }
+});
+document.addEventListener("change", ev => {
+  const i = ev.target, f = i.files?.[0];
+  if (!i.matches?.("form[data-mf] input[type=file]") || !f || !f.type.startsWith("image/")) return;
+  if (miniBlob) URL.revokeObjectURL(miniBlob);
+  miniBlob = URL.createObjectURL(f);
+  i.closest("form").querySelector(".pv").innerHTML = `<img class="avatar" src="${miniBlob}" alt="">`;
 });
 
 /* ---------- Cổng vào ---------- */
